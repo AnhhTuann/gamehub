@@ -289,3 +289,27 @@ test('invalid GraphQL variables and JSON do not echo submitted values', async ()
     ],
   });
 });
+
+test('existing bcrypt records still accept legacy passwords over 72 bytes', async () => {
+  const bcrypt = require('bcrypt');
+  const variables = {
+    email: `legacy-${randomUUID()}@example.invalid`,
+    password: 'a'.repeat(80),
+  };
+  const account = await prisma.user.create({
+    data: {
+      email: variables.email,
+      password: await bcrypt.hash(variables.password, 10),
+      name: 'Legacy fixture',
+    },
+  });
+  try {
+    const login = await graphql(
+      'mutation($email: String!, $password: String!) { login(email: $email, password: $password) { user { id } } }',
+      variables,
+    );
+    assert.deepEqual(login, { data: { login: { user: { id: account.id } } } });
+  } finally {
+    await prisma.user.delete({ where: { id: account.id } });
+  }
+});

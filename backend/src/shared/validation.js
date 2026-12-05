@@ -15,9 +15,8 @@ function email(value) {
     invalid('email');
 }
 
-function password(value, minimum) {
-  if (value.length < minimum || Buffer.byteLength(value) > 72)
-    invalid('password');
+function password(value) {
+  if (value.length < 8 || Buffer.byteLength(value) > 72) invalid('password');
 }
 
 function text(value, field, maximum, required = false) {

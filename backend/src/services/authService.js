@@ -15,7 +15,7 @@ function createAuthService(prisma, jwtSecret) {
   return {
     async register({ email, password, name, phone, address }) {
       validation.email(email);
-      validation.password(password, 8);
+      validation.password(password);
       validation.text(name, 'name', 120, true);
       validation.text(phone, 'phone', 40);
       validation.text(address, 'address', 500);
@@ -27,8 +27,9 @@ function createAuthService(prisma, jwtSecret) {
     },
 
     async login({ email, password }) {
-      validation.email(email);
-      validation.password(password, 1);
+      validation.text(email, 'email', 254, true);
+      // Keep bcrypt's legacy comparison for existing hashes. Enforce 72 bytes on new registrations.
+      validation.text(password, 'password', 1024, true);
       const user = await prisma.user.findUnique({ where: { email } });
       if (
         !user?.password ||
