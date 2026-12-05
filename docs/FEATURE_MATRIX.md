@@ -39,3 +39,10 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 ### Bằng chứng phát triển V0.1.0B
 
 Backend integration kiểm tra catalog, khách chưa đăng nhập và đăng ký/đăng nhập tài khoản tổng hợp qua API local. Lỗi API Cart có test xác nhận đúng Prisma contract failure. Browser smoke dùng fixture bên ngoài và không thay đổi trạng thái các tính năng catalog, checkout, portal hoặc admin. Windows build và runtime được theo dõi độc lập. [Test evidence](audits/V0.1.0B_TEST_EVIDENCE.md)
+
+| Bề mặt | Trạng thái | Bằng chứng V0.1.0B |
+|---|---|---|
+| Auth API local | VERIFIED | Đăng ký, đăng nhập, `me` và khách chưa đăng nhập trên PostgreSQL test |
+| WPF Release build | VERIFIED | Windows CI, SDK 8.0.428, 0 lỗi |
+| WinForms Release build | VERIFIED | Windows CI, SDK 10.0.404, 0 lỗi |
+| WPF và WinForms GUI | BLOCKED | Build Windows đã đạt, chưa có lượt chạy GUI |

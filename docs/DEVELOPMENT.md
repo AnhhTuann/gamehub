@@ -3,7 +3,7 @@
 ## Yêu cầu
 
 - Node **22.23.5** theo `.nvmrc`, npm **10.9.11**. Node 22 còn được hỗ trợ theo [lịch Node.js](https://github.com/nodejs/Release#release-schedule). Hai lockfile độc lập dùng `npm ci`.
-- Docker đang chạy, hỗ trợ Compose v2 và `up --wait`. PostgreSQL **15.20** chạy trong container, không cần cài `psql` trên host.
+- Docker đang chạy, plugin Compose hỗ trợ `up --wait`. PostgreSQL **15.20** chạy trong container, không cần cài `psql` trên host.
 - Windows dùng Docker Desktop với Linux containers. Chạy các lệnh npm dưới đây trong PowerShell hoặc terminal Linux. WPF cần SDK **8.0.428**, WinForms cần **10.0.404**. Chạy `dotnet` trong thư mục từng dự án để SDK pin có hiệu lực.
 
 ## Fresh clone
