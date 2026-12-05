@@ -14,3 +14,9 @@
 - JWT bắt buộc từ môi trường, frontend bỏ RAWG fallback và nhận GraphQL endpoint qua Vite.
 - Thêm ESLint, Prettier, kiểm thử unit, GraphQL/PostgreSQL integration, Playwright và Windows CI.
 - Xem [trạng thái gate](docs/milestones/V0.1.0.md) và [bằng chứng](docs/audits/V0.1.0B_TEST_EVIDENCE.md).
+
+## V0.2.0A
+
+- Nâng dependency Apollo/Express và các bản vá frontend. Audit CI kiểm tra ngưỡng Critical.
+- Tách bootstrap, middleware, resolver và module nghiệp vụ. Thêm health, shared Prisma lifecycle và redaction log.
+- Giữ SDL. Khóa operation chưa an toàn và hiển thị trạng thái thanh toán legacy là UNVERIFIED ở hợp đồng đọc order.

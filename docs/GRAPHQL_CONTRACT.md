@@ -1,0 +1,22 @@
+# Kiểm kê hợp đồng GraphQL V0.2.0A
+
+SDL `backend/src/graphql/schema.js` giữ nguyên tên, args, nullability và kiểu trả về. Toàn bộ type gồm `User`, `AuthPayload`, `Genre`, `Game`, `CartItem`, `Cart`, `OrderItem`, `Order`, `OrderItemInput`, `Query` và `Mutation`. Schema contract test đối chiếu các GraphQL document web trong repository.
+
+| Operation | Resolver V0.2.0A | Caller hoặc giới hạn |
+|---|---|---|
+| `games` | Public, Prisma catalog | GET_PRODUCTS tham chiếu trong SearchModal, component chưa được mount |
+| `game`, `gameByRawgId` | Public, kiểm tra ID, trả null khi thiếu row | GET_PRODUCT khai báo chưa dùng. Product Detail dùng RAWG |
+| `Game.genre`, `OrderItem.game`, `CartItem.game` | Đọc relation hoặc tìm qua cùng client | Documents catalog/Portal |
+| `Game.addedBy` | Tạm trả null trên field nullable | Document SearchModal/ADD_GAME chấp nhận null. Chờ policy riêng |
+| `me` | Token HS256 hợp lệ và account hiện còn active | Contract test |
+| `myOrders` | Đọc theo owner active | Customer Portal. `Order.status` trả `PENDING` hoặc `FAILED` nếu trùng, các trạng thái legacy khác là `UNVERIFIED` khi đọc |
+| `myCart` | Yêu cầu owner active, lỗi Cart được mask | Chưa nối storefront, DT-10 chờ V0.2.0C |
+| `user`, `cart`, `order` | `NOT_FOUND` có kiểm soát | Có trong SDL nhưng chưa triển khai nghiệp vụ |
+| `users`, `orders` | `FORBIDDEN` cho mọi caller | Danh sách toàn cục nhạy cảm, chờ RBAC |
+| `register`, `login` | Dữ liệu kiểm tra, bcrypt, JWT 7 ngày | AuthModal |
+| `addToCart`, `removeFromCart` | `FORBIDDEN` | Cart web dùng local state. Chờ toàn vẹn cart và giá server |
+| `createOrder` | `FORBIDDEN` trước khi ghi DB | Checkout hiện hiển thị lỗi mutation. Chờ V0.2.0C |
+| `updateOrderStatus` | `FORBIDDEN` | Chờ RBAC và quản lý transition |
+| `addGame` | `FORBIDDEN` tạm thời cho mọi role | Document khai báo, không thấy màn hình production gọi mutation |
+
+WPF vẫn gửi `products` và `updateInventory` theo hợp đồng catalog/kho OmniWear. WinForms dùng dịch vụ mock. Các operation desktop này và document frontend `GET_CATEGORIES`, `GET_BRANDS` nằm ngoài SDL. Giữ mã desktop và document legacy để đối chiếu khi triển khai V0.7.0. [API hiện hành](API.md)

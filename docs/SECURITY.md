@@ -29,3 +29,7 @@ Bcrypt cost 10 và xác thực password bằng compare được ghi nhận trong
 - GH-10 đã giới hạn origin cấu hình và bind loopback. Rate limiting và giới hạn chi phí query vẫn mở.
 - GH-12. Lịch sử chứa credential hoặc giá trị credential mẫu trong `backend/docker-compose.yml` (DB), `backend/src/services/seed.js` (tài khoản seed), hai đường dẫn JWT ở trên, `frontend/src/pages/Shop.tsx` (RAWG), và thông tin đăng nhập mock trong `desktop-app/OmniWear.WinForms/Services/ApiService.cs`. Thu hồi key RAWG cũ, thay credential DB và mật khẩu seed ở mọi môi trường đã dùng chúng. Các giá trị mock không được dùng làm tài khoản thực. Giữ tag archive và lịch sử theo yêu cầu bảo tồn.
 - GH-08. Audit V0.1.0B báo frontend 9 mục (7 high, 2 moderate) và backend 12 mục (1 critical, 7 high, 4 moderate). Critical hiện tại liên quan `proxy-addr` trong cây backend. Kiểm tra advisory, dependency path và phạm vi sử dụng, sau đó cập nhật có mục tiêu với test HTTP và proxy. Các lỗi quyền GH-01/GH-02 và tính toàn vẹn GH-04 còn mở. Theo dõi ở V0.2.0 trước khi cân nhắc triển khai.
+
+## Cập nhật V0.2.0A
+
+Apollo Server 5 và Express 5 đã thay các phiên bản tại baseline. Audit sau thay đổi ghi 0 Critical. Một High trên `@graphql-tools/utils` vẫn mở và được phân tích riêng. Backend khóa thao tác quản trị và checkout khi chưa có policy và kiểm tra thanh toán. Xem [dependency audit](audits/V0.2.0A_DEPENDENCIES.md) và [trạng thái GH-01 đến GH-14](SECURITY_TRACKING.md).

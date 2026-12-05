@@ -18,3 +18,7 @@ GameHub phát triển từ đồ án OmniWear thành cửa hàng game kỹ thu�
 ## Chạy phát triển
 
 Dùng Node theo `.nvmrc`, npm 10.9.11 và Docker Compose. Chạy `npm run doctor`, `npm run setup`, `npm run db:up`, `npm run db:init`, `npm run db:seed` và `npm run dev`. Dừng bằng Ctrl+C và `npm run db:down`. [Cấu hình local và Windows](docs/DEVELOPMENT.md) · [CI](docs/CI.md) · [Xử lý lỗi](docs/TROUBLESHOOTING.md)
+
+## Backend V0.2.0A
+
+API dùng Apollo Server 5 và Express 5. Health kiểm tra HTTP và PostgreSQL riêng. Các thao tác quản trị và ghi đơn/giỏ chưa an toàn đang khóa theo [GraphQL contract](docs/GRAPHQL_CONTRACT.md). [Milestone](docs/milestones/V0.2.0.md)

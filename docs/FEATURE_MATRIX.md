@@ -9,7 +9,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | Shop | PARTIAL | Fetch RAWG với VITE_RAWG_API_KEY, filter/sort |
 | Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
 | Cart page | BROKEN | Context tách khỏi Zustand của nút Add và drawer |
-| Checkout | PARTIAL | createOrder thật, quantity ép 1, số điện thoại mẫu, thanh toán chưa xác minh |
+| Checkout | BLOCKED | createOrder bị khóa tới V0.2.0C |
 | Auth page | MOCK | Submit tạo phiên Context từ tên nhập, tách khỏi JWT AuthModal |
 | Auth Modal | IMPLEMENTED | LOGIN/REGISTER Apollo, cập nhật Zustand |
 | Customer Portal orders | IMPLEMENTED | MY_ORDERS, chưa test sau login |
@@ -30,7 +30,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | GraphQL và DB catalog | VERIFIED | DB có 5 rows, games trả 5 |
 | addGame và auth backend | IMPLEMENTED | Role guard một mutation, bcrypt/JWT, chưa test flow |
 | API cart | BROKEN | Prisma Cart.userId không unique nhưng gọi findUnique |
-| users/orders/updateOrderStatus | BROKEN | Guard thiếu trong resolver |
+| users/orders/updateOrderStatus | BLOCKED | Fail closed trong V0.2.0A |
 | Payment verification, key inventory, refund thật | MISSING | Chưa có gateway/webhook và quyền sở hữu khóa |
 | WPF sản phẩm và kho | LEGACY / BROKEN | Operations không tồn tại trong SDL hiện hành |
 | WinForms nhân viên, sản phẩm, login | MOCK | Dữ liệu bộ nhớ và thông tin đăng nhập mẫu |
@@ -46,3 +46,13 @@ Backend integration kiểm tra catalog, khách chưa đăng nhập và đăng k�
 | WPF Release build | VERIFIED | Windows CI, SDK 8.0.428, 0 lỗi |
 | WinForms Release build | VERIFIED | Windows CI, SDK 10.0.404, 0 lỗi |
 | WPF và WinForms GUI | BLOCKED | Build Windows đã đạt, chưa có lượt chạy GUI |
+
+### V0.2.0A
+
+| Bề mặt | Trạng thái | Giới hạn |
+|---|---|---|
+| GraphQL catalog và health | VERIFIED | PostgreSQL test và HTTP integration |
+| Checkout và cart writes | BLOCKED | Fail closed. Chờ V0.2.0C |
+| users/orders/updateOrderStatus/addGame | BLOCKED | Fail closed. Chờ B/C |
+| Order history API | VERIFIED | Chỉ owner active. Trạng thái legacy chưa xác minh trả UNVERIFIED |
+| API Cart read | BROKEN | DT-10 tái xác nhận. Không thay schema |

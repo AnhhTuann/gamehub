@@ -1,15 +1,5 @@
 # GraphQL API
 
-| Operation | Hợp đồng hiện hành |
-|---|---|
-| games, game, gameByRawgId | Catalog public qua Prisma. Chỉ `games` có smoke runtime ở baseline |
-| user, cart, order | Khai báo trong SDL, chưa có resolver root |
-| me, myCart, myOrders | Có kiểm tra JWT context. myOrders scope theo user. myCart có thể tạo cart |
-| users, orders | Trả collection toàn cục, thiếu kiểm tra quyền |
-| register, login | bcrypt, JWT 7 ngày |
-| addToCart, removeFromCart | Có JWT. Cart service gắn dữ liệu catalog và cart theo user |
-| createOrder | Có JWT và transaction. Tin price từ client, ghi SUCCESS trực tiếp |
-| updateOrderStatus | Ghi status dạng string, thiếu kiểm tra quyền và transition |
-| addGame | STAFF/ADMIN theo role từ token |
+API local ở `POST /graphql`. Query catalog public. Session tự đọc cần JWT và tài khoản active. Các operation quản trị và giao dịch chưa an toàn trả `FORBIDDEN`. `user`, `cart`, `order` trả `NOT_FOUND` có kiểm soát. Xem mapping từng resolver và caller trong [GraphQL contract inventory](GRAPHQL_CONTRACT.md).
 
-`Game.addedBy` trả User và công khai các trường liên hệ qua type User. WPF gọi `products` và mutation kho legacy chưa có trong schema hiện hành. `frontend/src/graphql/queries.ts` còn operations sản phẩm/thương hiệu/danh mục OmniWear. Kiểm tra caller trước khi xóa hoặc đổi contract.
+`GET /health/live` kiểm tra HTTP. `GET /health/ready` thực hiện `SELECT 1` qua Prisma và trả HTTP 503 khi fail hoặc quá 1 giây. HTTP có `X-Request-Id`. GraphQL errors tách code nghiệp vụ, lỗi hợp đồng GraphQL và lỗi nội bộ chung. Log chỉ ghi event, mã lỗi và request ID, không ghi câu truy vấn hay variables.

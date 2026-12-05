@@ -1,151 +1,68 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const { createAuthService } = require('../services/authService');
+const { createCartService } = require('../services/cartService');
+const { createAccount } = require('../modules/account');
+const { createCatalog } = require('../modules/catalog');
+const { AppError } = require('../shared/errors');
 
-const authService = require('../services/authService');
-const cartService = require('../services/cartService'); // We will update this
+function unavailable() {
+  throw new AppError('NOT_FOUND', 'Operation is not implemented');
+}
 
-const resolvers = {
-  Game: {
-    genre: async (game) => {
-      if (game.genre) return game.genre;
-      if (!game.genreId) return null;
-      return await prisma.genre.findUnique({ where: { id: game.genreId } });
+function restricted() {
+  throw new AppError('FORBIDDEN', 'Operation is temporarily unavailable');
+}
+
+function createResolvers(prisma, jwtSecret) {
+  const auth = createAuthService(prisma, jwtSecret);
+  const cart = createCartService(prisma);
+  const catalog = createCatalog(prisma);
+  const account = createAccount(prisma);
+  const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
+
+  return {
+    Game: {
+      genre: (game) =>
+        game.genre ?? (game.genreId ? catalog.genre(game.genreId) : null),
+      addedBy: () => null,
     },
-    addedBy: async (game) => {
-      if (!game.addedById) return null;
-      return await prisma.user.findUnique({ where: { id: game.addedById } });
-    }
-  },
-
-  OrderItem: {
-    game: async (item) => {
-      if (item.game) return item.game;
-      return await prisma.game.findUnique({ where: { id: item.gameId } });
-    }
-  },
-
-  CartItem: {
-    game: async (item) => {
-      if (item.game) return item.game;
-      return await prisma.game.findUnique({ where: { id: item.gameId } });
-    }
-  },
-
-  Query: {
-    me: async (_, __, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await prisma.user.findUnique({ where: { id: user.userId } });
+    Order: {
+      // Legacy SUCCESS predates payment verification. Preserve the original value in storage.
+      status: (order) =>
+        ['PENDING', 'FAILED'].includes(order.status)
+          ? order.status
+          : 'UNVERIFIED',
     },
-    
-    games: async () => await prisma.game.findMany({ orderBy: { createdAt: 'desc' } }),
-    game: async (_, { id }) => await prisma.game.findUnique({ where: { id } }),
-    gameByRawgId: async (_, { rawgId }) => await prisma.game.findUnique({ where: { rawgId } }),
-    
-    myCart: async (_, __, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await cartService.getOrCreateCart(user.userId);
+    OrderItem: { game: itemGame },
+    CartItem: { game: itemGame },
+    Query: {
+      me: (_, __, { user }) => account.requireActive(user),
+      games: () => catalog.list(),
+      game: (_, { id }) => catalog.byId(id),
+      gameByRawgId: (_, { rawgId }) => catalog.byRawgId(rawgId),
+      async myCart(_, __, { user }) {
+        const owner = await account.requireActive(user);
+        return cart.getOrCreateCart(owner.id);
+      },
+      async myOrders(_, __, { user }) {
+        const owner = await account.requireActive(user);
+        return account.orders(owner.id);
+      },
+      user: unavailable,
+      cart: unavailable,
+      order: unavailable,
+      users: restricted,
+      orders: restricted,
     },
-
-    myOrders: async (_, __, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await prisma.order.findMany({
-        where: { userId: user.userId },
-        include: { items: true },
-        orderBy: { createdAt: 'desc' }
-      });
+    Mutation: {
+      register: (_, args) => auth.register(args),
+      login: (_, args) => auth.login(args),
+      addToCart: restricted,
+      removeFromCart: restricted,
+      createOrder: restricted,
+      updateOrderStatus: restricted,
+      addGame: restricted,
     },
+  };
+}
 
-    orders: async () => await prisma.order.findMany({ include: { items: true }, orderBy: { createdAt: 'desc' } }),
-    users: async () => await prisma.user.findMany(),
-  },
-
-  Mutation: {
-    register: async (_, { email, password, name, phone, address }) => {
-      return await authService.register(email, password, name, phone, address);
-    },
-    
-    login: async (_, { email, password }) => {
-      return await authService.login(email, password);
-    },
-
-    addToCart: async (_, { rawgId, title, price, image, quantity }, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await cartService.addToCart(user.userId, rawgId, title, price, image, quantity);
-    },
-
-    removeFromCart: async (_, { cartItemId }, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await cartService.removeFromCart(user.userId, cartItemId);
-    },
-
-    createOrder: async (_, { customerName, customerPhone, items }, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      return await prisma.$transaction(async (tx) => {
-        let totalAmount = 0;
-        
-        const orderItemsData = await Promise.all(items.map(async item => {
-          let game = await tx.game.findUnique({ where: { rawgId: item.rawgId } });
-          if (!game) {
-            throw new Error(`Game ${item.title} not found in inventory.`);
-          }
-          if (game.stockQuantity < item.quantity) {
-            throw new Error(`Rất tiếc, sản phẩm này vừa hết hàng!`);
-          }
-          
-          await tx.game.update({
-            where: { id: game.id },
-            data: { stockQuantity: game.stockQuantity - item.quantity }
-          });
-
-          totalAmount += item.quantity * item.price;
-          return {
-            gameId: game.id,
-            quantity: item.quantity,
-            price: item.price
-          };
-        }));
-
-        const order = await tx.order.create({
-          data: {
-            userId: user.userId,
-            customerName,
-            customerPhone,
-            totalAmount,
-            status: "SUCCESS",
-            items: { create: orderItemsData }
-          },
-          include: { items: true }
-        });
-
-        return order;
-      });
-    },
-
-    updateOrderStatus: async (_, { id, status }) => {
-      return await prisma.order.update({
-        where: { id },
-        data: { status },
-        include: { items: true }
-      });
-    },
-
-    addGame: async (_, { rawgId, title, price, image, stockQuantity }, { user }) => {
-      if (!user) throw new Error("Not authenticated");
-      if (user.role !== 'STAFF' && user.role !== 'ADMIN') {
-        throw new Error("Unauthorized. Only STAFF or ADMIN can add games.");
-      }
-      return await prisma.game.create({
-        data: {
-          rawgId,
-          title,
-          price,
-          image,
-          stockQuantity,
-          addedById: user.userId
-        }
-      });
-    }
-  }
-};
-
-module.exports = resolvers;
+module.exports = { createResolvers };

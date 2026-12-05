@@ -11,3 +11,6 @@
 | Compose project/volume mới, seed upsert | Tách khỏi volume OmniWear và ngăn ghi đè dữ liệu | Dừng bằng db:down, volume vẫn có thể sao lưu và truy cập riêng |
 | JWT lấy từ môi trường | Gỡ fallback trước V0.2.0. Token cũ yêu cầu login lại | Cấp khóa mới và restart, giữ yêu cầu secret |
 | CI và tests tách UI fixture khỏi DB thật | Giữ bằng chứng theo từng contract | Revert workflow độc lập, không cần rollback schema |
+| Tách V0.2.0 thành A/B/C/D | Giữ thay đổi dependency/lifecycle có thể review riêng trước RBAC và Cart migration | Revert từng commit; schema và dữ liệu giữ nguyên trong pha A |
+| Apollo 5 với Express 5 và integration chính thức | Bỏ dependency EOL và đưa proxy-addr lên bản vá | Rollback dependency chỉ trong development có cô lập, giữ biện pháp fail closed |
+| Tạm khóa ghi giao dịch/quản trị và chuẩn hóa trạng thái legacy lúc đọc | Quyền và payment verification có gate riêng. Giữ lịch sử order trong DB | Mở từng operation sau regression test ở B/C |

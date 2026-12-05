@@ -8,7 +8,7 @@ export default [
       sourceType: 'commonjs',
       globals: {
         console: 'readonly', process: 'readonly', __dirname: 'readonly',
-        URL: 'readonly', fetch: 'readonly', AbortSignal: 'readonly',
+        Buffer: 'readonly', URL: 'readonly', fetch: 'readonly', AbortSignal: 'readonly',
       },
     },
     rules: {

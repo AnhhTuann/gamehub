@@ -32,17 +32,12 @@ Thứ tự có thể điều chỉnh theo kết quả audit.
 
 ## V0.2.0 | Backend Architecture & Security
 
-| Hạng mục | Nội dung |
-|---|---|
-| Objectives | Khép các lỗ hổng API và chuẩn hóa services |
-| Scope | Auth, RBAC, input, error, limits |
-| Dependencies | V0.1.0B và role matrix |
-| Tasks | Guard, rate limits, ownership, định giá server, xử lý dependency |
-| Risks | Phá hợp đồng WPF/web |
-| Deliverables | API policy và tests |
-| Acceptance criteria | Critical đã xử lý hoặc có quyết định chấp nhận |
-| Testing requirements | Test vai trò và invalid inputs local |
-| Completion gate | Policy coverage và review bảo mật |
+- **V0.2.0A** thiết lập module backend, Prisma lifecycle, health, error boundary và dependency security. Khóa thao tác chưa có policy hoặc đảm bảo toàn vẹn.
+- **V0.2.0B** bổ sung xác thực, phân quyền và RBAC. Phụ thuộc nền tảng A, tập trung role matrix, ownership và active session.
+- **V0.2.0C** xử lý Cart, Order và Inventory Integrity. Cần policy từ B và quyết định migration cho DT-10. Kiểm tra concurrency, idempotency và server pricing.
+- **V0.2.0D** hoàn thiện API hardening và xác minh. Sau B/C, bổ sung giới hạn API, đánh giá runtime risk và kiểm tra release.
+
+[Milestone và điều kiện nghiệm thu](milestones/V0.2.0.md)
 
 ## V0.3.0 | Database & Game Catalog
 

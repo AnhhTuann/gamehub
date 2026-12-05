@@ -22,6 +22,6 @@ async function main() {
 }
 
 main().catch(error => {
-  console.error(error.message);
+  console.error(JSON.stringify({ event: 'seed.failed', code: error.code ?? 'SEED_FAILED' }));
   process.exitCode = 1;
 });

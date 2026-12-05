@@ -54,3 +54,7 @@ docker compose exec -T postgres psql -U gamehub -d gamehub_restore -c 'SELECT co
 ```
 
 Phục hồi vào database mới, đối chiếu dữ liệu trước khi đổi URL. Giữ dump local vì có thể chứa tài khoản, đơn hàng hoặc thông tin liên hệ. Volume OmniWear cũ thuộc Compose project trước đây và cần quy trình sao lưu riêng khi di chuyển.
+
+### Backend health V0.2.0A
+
+Sau khi chạy dev, gọi `GET /health/live` để kiểm tra HTTP và `GET /health/ready` để kiểm tra DB. Readiness trả 503 nếu kết nối thất bại hoặc truy vấn health vượt một giây. Khi chẩn đoán, đối chiếu header `X-Request-Id` với log `graphql.errors` hoặc `http.error`. SIGINT/SIGTERM drain HTTP rồi disconnect Prisma. Checkout và admin GraphQL tạm khóa theo [contract inventory](GRAPHQL_CONTRACT.md).

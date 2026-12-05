@@ -19,3 +19,9 @@
 - DT-10. `Cart.userId` thiếu unique, test yêu cầu đúng `PrismaClientValidationError` và bắt lỗi nếu thay đổi ngoài dự kiến. V0.2.0 quyết định mô hình mỗi user có một hay nhiều giỏ và cách chuyển dữ liệu. Schema giữ nguyên trong V0.1.0B.
 - GH-01, GH-02, GH-04 theo dõi trong [security findings](SECURITY.md). Thêm defensive RBAC và order integrity coverage khi triển khai policy ở V0.2.0.
 - WinForms CI đã xác nhận ba lỗi tham chiếu `GlobalState` chưa định nghĩa. V0.1.0B khôi phục state phiên mock và thống nhất thuộc tính `Role`. Kết nối xác thực và GUI vẫn thuộc V0.7.0.
+
+## V0.2.0A
+
+- Bỏ hai service OmniWear không còn caller active. Giữ revision trong Git. WPF operations và DTO legacy tiếp tục theo dõi ở V0.7.0.
+- DT-10 giữ nguyên expected failure và Prisma schema. V0.2.0C cần quyết định cardinality, xử lý các dòng trùng nếu có, backfill trước constraint và rollback theo từng bước.
+- Session lifecycle, role và ownership toàn hệ chờ B. Inventory và order integrity chờ C. Rate/query limits, High transitive và release blockers chờ D. [Trạng thái findings](SECURITY_TRACKING.md)

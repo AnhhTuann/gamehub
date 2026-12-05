@@ -28,3 +28,7 @@ Kiểm tra foundation gồm `git diff --exit-code archive/legacy-gamehub HEAD` t
 ## V0.1.0B
 
 `npm test` chạy Vitest/React Testing Library và Node unit tests. `npm --prefix backend run test:integration` dùng PostgreSQL test thật và API Express/Apollo qua HTTP. `npm run test:e2e` kiểm tra route trên browser từ Vite production build, dùng fixture RAWG. `DT-10` có test nhận diện lỗi Prisma đã biết với điều kiện hẹp. Kết quả hiển thị PASS trong Node runner khi bắt đúng lỗi. Báo cáo tính riêng dòng đó là expected failure nghiệp vụ. [Bằng chứng theo lượt chạy](audits/V0.1.0B_TEST_EVIDENCE.md)
+
+## V0.2.0A
+
+Unit test kiểm tra CLI thiếu secret, bind failure, timeout readiness, shutdown và redaction với injected dependency. HTTP integration dùng PostgreSQL thật để kiểm tra catalog, auth, CORS, privacy, operation gates và health. Frontend documents được kiểm tra với SDL. Playwright route smoke vẫn dùng fixture ngoài. [Bằng chứng](audits/V0.2.0A_BACKEND_ARCHITECTURE.md)
