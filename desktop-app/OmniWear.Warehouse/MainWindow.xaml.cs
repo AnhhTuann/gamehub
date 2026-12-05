@@ -17,7 +17,7 @@ namespace OmniWear.Warehouse
             InitializeComponent();
             
             // Connect to local Node.js GraphQL server
-            _graphQLClient = new GraphQLHttpClient("http://localhost:4000/graphql", new NewtonsoftJsonSerializer());
+            _graphQLClient = new GraphQLHttpClient(Environment.GetEnvironmentVariable("GAMEHUB_GRAPHQL_URL") ?? "http://127.0.0.1:4000/graphql", new NewtonsoftJsonSerializer());
             
             Loaded += async (s, e) => await LoadProductsAsync();
         }

@@ -3,7 +3,7 @@ import { setContext } from '@apollo/client/link/context';
 import { useAuthStore } from './store/useAuthStore';
 
 const httpLink = createHttpLink({
-  uri: 'http://localhost:4000/graphql',
+  uri: import.meta.env.VITE_GRAPHQL_URL || 'http://127.0.0.1:4000/graphql',
 });
 
 const authLink = setContext((_, { headers }) => {

@@ -1,0 +1,19 @@
+name: gamehub-development
+services:
+  postgres:
+    image: postgres:15.20-alpine
+    environment:
+      POSTGRES_USER: gamehub
+      POSTGRES_PASSWORD: ${GAMEHUB_DB_PASSWORD:?Run npm run setup first}
+      POSTGRES_DB: ${GAMEHUB_DB_NAME:-gamehub_dev}
+    ports:
+      - "127.0.0.1:${GAMEHUB_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamehub -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres:

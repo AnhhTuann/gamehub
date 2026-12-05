@@ -1,3 +1,5 @@
 # Tiến độ
 
-V0.1.0A ghi nhận baseline Git, kiểm kê, build web, schema/Prisma, PostgreSQL và smoke GraphQL local. Xem [completion gate](milestones/V0.1.0.md) và [audit](audits/V0.1.0A_FULL_AUDIT.md) để biết bằng chứng và phần chưa xác minh. V0.1.0B và các milestone sau chưa bắt đầu.
+V0.1.0A ghi nhận baseline Git, kiểm kê, build web, schema/Prisma, PostgreSQL và smoke GraphQL local. Xem [completion gate](milestones/V0.1.0.md) và [audit](audits/V0.1.0A_FULL_AUDIT.md) để biết bằng chứng và phần chưa xác minh.
+
+V0.1.0B thiết lập workflow dev, test và CI. Trạng thái phát hành dựa vào [gate V0.1.0B](milestones/V0.1.0.md#v010b) và [bằng chứng kiểm thử](audits/V0.1.0B_TEST_EVIDENCE.md). V0.2.0 chưa bắt đầu.

@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: restoration/v1
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /backend
+    target-branch: restoration/v1
+    schedule: { interval: weekly }
+  - package-ecosystem: nuget
+    directory: /desktop-app/OmniWear.Warehouse
+    target-branch: restoration/v1
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: restoration/v1
+    schedule: { interval: weekly }

@@ -1,6 +1,6 @@
 import { Game } from '../types';
 
-const RAWG_API_KEY = (import.meta as any).env.VITE_RAWG_API_KEY;
+const RAWG_API_KEY = import.meta.env.VITE_RAWG_API_KEY || '';
 const RAWG_BASE_URL = 'https://api.rawg.io/api';
 const CHEAPSHARK_BASE_URL = 'https://www.cheapshark.com/api/1.0';
 
@@ -149,7 +149,7 @@ const MOCK_DEALS = [
 
 export const getSpecialDeals = async (): Promise<Game[]> => {
   try {
-    const response = await fetch('https://www.cheapshark.com/api/1.0/deals?storeID=1&sortBy=Deal%20Rating&pageSize=20');
+    const response = await fetch(`${CHEAPSHARK_BASE_URL}/deals?storeID=1&sortBy=Deal%20Rating&pageSize=20`);
     if (!response.ok) {
       throw new Error('CheapShark fetch failed');
     }

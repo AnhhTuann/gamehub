@@ -7,3 +7,10 @@
 - Thêm tài liệu và 24 skill dự án.
 - Chuẩn hóa tên package frontend, mẫu biến môi trường và ignore rules.
 - Bỏ theo dõi output WPF có thể tái tạo, giữ bản local và mã nguồn.
+
+## V0.1.0B
+
+- Runbook phát triển với phiên bản pin, Compose loopback, seed idempotent và kiểm tra fresh clone.
+- JWT bắt buộc từ môi trường, frontend bỏ RAWG fallback và nhận GraphQL endpoint qua Vite.
+- Thêm ESLint, Prettier, kiểm thử unit, GraphQL/PostgreSQL integration, Playwright và Windows CI.
+- Xem [trạng thái gate](docs/milestones/V0.1.0.md) và [bằng chứng](docs/audits/V0.1.0B_TEST_EVIDENCE.md).

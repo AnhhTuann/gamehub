@@ -1,0 +1,23 @@
+{
+  "name": "gamehub-development",
+  "private": true,
+  "engines": { "node": "22.23.5", "npm": "10.9.11" },
+  "packageManager": "npm@10.9.11",
+  "scripts": {
+    "setup": "node scripts/local.mjs setup",
+    "doctor": "node scripts/local.mjs doctor",
+    "dev": "node scripts/local.mjs dev",
+    "db:up": "node scripts/local.mjs db:up",
+    "db:down": "node scripts/local.mjs db:down",
+    "db:validate": "npm --prefix backend run db:validate",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:init": "node scripts/local.mjs db:init",
+    "db:seed": "npm --prefix backend run seed",
+    "build": "npm --prefix frontend run build",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "lint": "npm --prefix frontend run lint && npm --prefix backend run lint",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}

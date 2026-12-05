@@ -22,3 +22,10 @@ Các mục dưới đây đều mở. Bằng chứng qua đọc mã trừ kết 
 Bcrypt cost 10 và xác thực password bằng compare được ghi nhận trong authService. Payment/refund/coupon có mô hình hoặc UI từng phần, cần kiểm thử hợp đồng sau khi triển khai.
 
 `CartService.getOrCreateCart` gọi `findUnique({ where: { userId } })` trong khi userId thiếu unique. Đây là lỗi hợp đồng Prisma. Khi sửa cần tránh cho cart client tự tạo Game và định giá catalog từ payload như nhánh `addToCart` hiện tại. Gộp vào GH-05.
+
+## Cập nhật V0.1.0B
+
+- GH-03 đã bỏ JWT fallback ở `backend/src/index.js` và `backend/src/services/authService.js`. Backend yêu cầu JWT secret đủ dài từ môi trường. Xoay secret nếu từng dùng fallback, sau đó yêu cầu đăng nhập lại.
+- GH-10 đã giới hạn origin cấu hình và bind loopback. Rate limiting và giới hạn chi phí query vẫn mở.
+- GH-12. Lịch sử chứa credential hoặc giá trị credential mẫu trong `backend/docker-compose.yml` (DB), `backend/src/services/seed.js` (tài khoản seed), hai đường dẫn JWT ở trên, `frontend/src/pages/Shop.tsx` (RAWG), và thông tin đăng nhập mock trong `desktop-app/OmniWear.WinForms/Services/ApiService.cs`. Thu hồi key RAWG cũ, thay credential DB và mật khẩu seed ở mọi môi trường đã dùng chúng. Các giá trị mock không được dùng làm tài khoản thực. Giữ tag archive và lịch sử theo yêu cầu bảo tồn.
+- GH-08. Audit V0.1.0B báo frontend 9 mục (7 high, 2 moderate) và backend 12 mục (1 critical, 7 high, 4 moderate). Critical hiện tại liên quan `proxy-addr` trong cây backend. Kiểm tra advisory, dependency path và phạm vi sử dụng, sau đó cập nhật có mục tiêu với test HTTP và proxy. Các lỗi quyền GH-01/GH-02 và tính toàn vẹn GH-04 còn mở. Theo dõi ở V0.2.0 trước khi cân nhắc triển khai.

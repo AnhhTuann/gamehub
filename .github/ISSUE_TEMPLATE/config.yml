@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Báo cáo bảo mật riêng
+    url: https://github.com/AnhhTuann/gamehub/security
+    about: Xem chính sách bảo mật và kênh liên hệ maintainer.

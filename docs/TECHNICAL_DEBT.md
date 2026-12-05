@@ -11,3 +11,10 @@
 | DT-07 | README con cũ, preview thiếu, scaffold metadata | Root đã thay hướng dẫn. V0.1.0B đồng bộ docs con |
 | DT-08 | Hình ảnh/font ngoài, cửa sổ RAWG cố định, thiếu asset license inventory | V0.4.0 kiểm tra tải, fallback và giấy phép |
 | DT-09 | Thiếu suite tự động, test account policy, CI và budget performance | V0.1.0B tạo harness, V0.8.0 mở rộng |
+
+## Cập nhật V0.1.0B
+
+- DT-05 đã gỡ ứng viên không có import/config caller khỏi manifest và đồng bộ lockfile. Giữ các service, DTO và GraphQL document legacy trong source để đối chiếu hợp đồng.
+- DT-09 đã có harness. Mở rộng coverage và budget performance ở V0.8.0. Lint ghi cảnh báo về unused, `any` và console để xử lý dần. Vite tiếp tục báo chunk vượt 500 kB.
+- DT-10. `Cart.userId` thiếu unique, test yêu cầu đúng `PrismaClientValidationError` và bắt lỗi nếu thay đổi ngoài dự kiến. V0.2.0 quyết định mô hình mỗi user có một hay nhiều giỏ và cách chuyển dữ liệu. Schema giữ nguyên trong V0.1.0B.
+- GH-01, GH-02, GH-04 theo dõi trong [security findings](SECURITY.md). Thêm defensive RBAC và order integrity coverage khi triển khai policy ở V0.2.0.

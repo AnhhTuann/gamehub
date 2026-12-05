@@ -12,3 +12,10 @@ coverage/
 *.pfx
 *.key
 .DS_Store
+playwright-report/
+test-results/
+*.binlog
+*.dump
+*.tmp
+.vs/
+TestResults/

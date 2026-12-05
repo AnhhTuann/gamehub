@@ -24,3 +24,7 @@ Arch Linux x86_64, kernel 6.18.66-1-lts, Node 20.20.2, npm 10.8.2, Git 2.56.1, D
 Ảnh Chromium dùng 1440×900, 768×1024, 390×844 ở chế độ khách. Product dùng `/product/1`, trang 404 dùng `/route-missing`. Ảnh không chứng minh checkout, auth, API bên thứ ba, contrast, focus hoặc viewport constraints. Thử Windows với từng SDK tương ứng rồi kiểm tra login, lỗi endpoint, grids, quyền kho và phiên token. Lần audit dùng DB local đã có fixture và chỉ chạy lệnh đọc.
 
 Kiểm tra foundation gồm `git diff --exit-code archive/legacy-gamehub HEAD` trước khi sửa, detached worktree khôi phục có SHA đúng và status sạch, validator skill trả 0 cho 24/24 skills, và kiểm tra liên kết cho 46 Markdown files. Không có tài khoản thật hoặc dữ liệu thanh toán dùng trong kiểm tra.
+
+## V0.1.0B
+
+`npm test` chạy Vitest/React Testing Library và Node unit tests. `npm --prefix backend run test:integration` dùng PostgreSQL test thật và API Express/Apollo qua HTTP. `npm run test:e2e` kiểm tra route trên browser từ Vite production build, dùng fixture RAWG. `DT-10` có test nhận diện lỗi Prisma đã biết với điều kiện hẹp. Kết quả hiển thị PASS trong Node runner khi bắt đúng lỗi. Báo cáo tính riêng dòng đó là expected failure nghiệp vụ. [Bằng chứng theo lượt chạy](audits/V0.1.0B_TEST_EVIDENCE.md)

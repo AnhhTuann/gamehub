@@ -14,3 +14,7 @@ GameHub phát triển từ đồ án OmniWear thành cửa hàng game kỹ thu�
 - [Kiến trúc](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Báo cáo bảo mật](SECURITY.md)
+
+## Chạy phát triển
+
+Dùng Node theo `.nvmrc`, npm 10.9.11 và Docker Compose. Chạy `npm run doctor`, `npm run setup`, `npm run db:up`, `npm run db:init`, `npm run db:seed` và `npm run dev`. Dừng bằng Ctrl+C và `npm run db:down`. [Cấu hình local và Windows](docs/DEVELOPMENT.md) · [CI](docs/CI.md) · [Xử lý lỗi](docs/TROUBLESHOOTING.md)

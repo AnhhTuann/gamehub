@@ -1,49 +1,74 @@
 const express = require('express');
 const { ApolloServer } = require('@apollo/server');
+const {
+  ApolloServerPluginDrainHttpServer,
+} = require('@apollo/server/plugin/drainHttpServer');
 const { expressMiddleware } = require('@apollo/server/express4');
+const { createServer } = require('node:http');
 const cors = require('cors');
-require('dotenv').config();
-
+const jwt = require('jsonwebtoken');
+const { readConfig } = require('./config');
 const typeDefs = require('./graphql/schema');
 const resolvers = require('./graphql/resolvers');
 
-async function startServer() {
+async function startServer({ jwtSecret, port, origins } = readConfig()) {
   const app = express();
-  
-  app.use(cors());
-  app.use(express.json());
-
+  const httpServer = createServer(app);
   const server = new ApolloServer({
     typeDefs,
     resolvers,
+    plugins: [ApolloServerPluginDrainHttpServer({ httpServer })],
+    stopOnTerminationSignals: false,
   });
-
   await server.start();
-  
-  const jwt = require('jsonwebtoken');
-  const JWT_SECRET = process.env.JWT_SECRET || 'omniwear_super_secret_key';
 
-  app.use('/graphql', expressMiddleware(server, {
-    context: async ({ req }) => {
-      let user = null;
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.substring(7);
+  app.use(
+    '/graphql',
+    cors({ origin: origins }),
+    express.json(),
+    expressMiddleware(server, {
+      context: async ({ req }) => {
+        const authorization = req.headers.authorization;
+        if (!authorization?.startsWith('Bearer ')) return { user: null };
         try {
-          user = jwt.verify(token, JWT_SECRET);
-        } catch (e) {
-          console.warn("Invalid token:", e.message);
+          return { user: jwt.verify(authorization.slice(7), jwtSecret) };
+        } catch {
+          return { user: null };
         }
-      }
-      return { user };
-    },
-  }));
+      },
+    }),
+  );
 
-  const PORT = process.env.PORT || 4000;
-  
-  app.listen(PORT, () => {
-    console.log(`🚀 Server ready at http://localhost:${PORT}/graphql`);
-  });
+  try {
+    await new Promise((resolve, reject) => {
+      httpServer.once('error', reject);
+      httpServer.listen(port, '127.0.0.1', resolve);
+    });
+  } catch (error) {
+    await server.stop();
+    throw error;
+  }
+  return {
+    url: `http://127.0.0.1:${httpServer.address().port}/graphql`,
+    stop: () => server.stop(),
+  };
 }
 
-startServer();
+if (require.main === module) {
+  startServer()
+    .then(({ url, stop }) => {
+      console.log(`GraphQL ready at ${url}`);
+      const shutdown = () =>
+        stop().catch(() => {
+          process.exitCode = 1;
+        });
+      process.once('SIGINT', shutdown);
+      process.once('SIGTERM', shutdown);
+    })
+    .catch((error) => {
+      console.error(`GraphQL startup failed: ${error.message}`);
+      process.exitCode = 1;
+    });
+}
+
+module.exports = { startServer };

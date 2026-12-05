@@ -1,17 +1,22 @@
 {
   "name": "gamehub-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "GameHub GraphQL API",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "seed": "node src/services/seed.js"
+    "seed": "node src/services/seed.js",
+    "lint": "eslint src test",
+    "format:check": "prettier --check src/config.js src/index.js test",
+    "test": "node --test test/unit.test.js",
+    "test:integration": "node --test test/integration.test.js",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate"
   },
   "dependencies": {
     "@apollo/server": "^4.10.0",
     "@prisma/client": "^5.10.0",
-    "axios": "^1.6.7",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -20,7 +25,15 @@
     "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "eslint": "9.39.1",
     "nodemon": "^3.1.0",
+    "prettier": "3.6.2",
     "prisma": "^5.10.0"
-  }
+  },
+  "engines": {
+    "node": "22.23.5",
+    "npm": "10.9.11"
+  },
+  "private": true
 }

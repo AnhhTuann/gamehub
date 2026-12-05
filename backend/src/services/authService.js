@@ -3,7 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
 const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET || 'omniwear_super_secret_key';
+const { getJwtSecret } = require('../config');
 
 class AuthService {
   async register(email, password, name, phone, address) {
@@ -15,7 +15,7 @@ class AuthService {
       data: { email, password: hashedPassword, name, phone, address }
     });
 
-    const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, role: user.role }, getJwtSecret(), { expiresIn: '7d' });
     return { token, user };
   }
 
@@ -28,7 +28,7 @@ class AuthService {
     
     if (!user.isActive) throw new Error("Account is disabled");
 
-    const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, role: user.role }, getJwtSecret(), { expiresIn: '7d' });
     return { token, user };
   }
 }

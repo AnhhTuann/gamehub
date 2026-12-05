@@ -1,0 +1,130 @@
+name: Development baseline
+
+on:
+  push:
+    branches: [restoration/v1, main]
+  pull_request:
+    branches: [restoration/v1, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamehub-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --global npm@10.9.11
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: frontend/test-results
+          if-no-files-found: ignore
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:15.20-alpine
+        env:
+          POSTGRES_DB: gamehub_test
+          POSTGRES_USER: gamehub
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U gamehub -d gamehub_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://gamehub@127.0.0.1:${{ job.services.postgres.ports[5432] }}/gamehub_test?schema=public
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm install --global npm@10.9.11
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run db:validate
+      - run: npm run db:generate
+      - run: npx --no-install prisma db push --skip-generate
+      - run: npm run seed && npm run seed
+      - run: npm test
+      - name: Integration and process smoke
+        shell: bash
+        run: |
+          export JWT_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+          echo "::add-mask::$JWT_SECRET"
+          npm run test:integration
+          log="$(mktemp)"
+          node src/index.js >"$log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; cat "$log"; rm "$log"' EXIT
+          cd ..
+          GAMEHUB_REQUIRE_FIXTURE=1 npm run smoke
+
+  desktop:
+    name: Windows / ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: OmniWear.Warehouse
+            sdk: 8.0.428
+          - app: OmniWear.WinForms
+            sdk: 10.0.404
+    defaults:
+      run:
+        working-directory: desktop-app/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ matrix.sdk }}-${{ hashFiles('desktop-app/**/*.csproj') }}
+      - run: dotnet --version
+      - run: dotnet restore
+      - run: dotnet build --configuration Release --no-restore -bl:build.binlog
+      - run: dotnet list package --vulnerable --include-transitive
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.app }}-build-log
+          path: desktop-app/${{ matrix.app }}/build.binlog
+          if-no-files-found: ignore

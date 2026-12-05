@@ -62,7 +62,7 @@ export const Shop = () => {
   const fetchGames = async (page: number) => {
     setIsLoading(true);
     try {
-      const key = (import.meta as any).env.VITE_RAWG_API_KEY || 'b01eca51fc9c49b7be3a217fc76f779f';
+      const key = import.meta.env.VITE_RAWG_API_KEY || '';
       let url = `https://api.rawg.io/api/games?key=${key}&page_size=40&page=${page}&ordering=${sortBy}`;
       
       if (debouncedSearch) {

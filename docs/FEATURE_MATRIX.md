@@ -6,7 +6,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 |---|---|---|
 | Home shell | VERIFIED | React mount trên Chrome local |
 | Home catalog | PARTIAL | RAWG, CheapShark. Fixtures deals khi lỗi. Thiếu khóa RAWG audit |
-| Shop | PARTIAL | Fetch RAWG, filter/sort, key fallback cũ |
+| Shop | PARTIAL | Fetch RAWG với VITE_RAWG_API_KEY, filter/sort |
 | Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
 | Cart page | BROKEN | Context tách khỏi Zustand của nút Add và drawer |
 | Checkout | PARTIAL | createOrder thật, quantity ép 1, số điện thoại mẫu, thanh toán chưa xác minh |
@@ -35,3 +35,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | WPF sản phẩm và kho | LEGACY / BROKEN | Operations không tồn tại trong SDL hiện hành |
 | WinForms nhân viên, sản phẩm, login | MOCK | Dữ liệu bộ nhớ và thông tin đăng nhập mẫu |
 | WPF và WinForms runtime | BLOCKED | Linux, thiếu SDK và Windows runtime |
+
+### Bằng chứng phát triển V0.1.0B
+
+Backend integration kiểm tra catalog, khách chưa đăng nhập và đăng ký/đăng nhập tài khoản tổng hợp qua API local. Lỗi API Cart có test xác nhận đúng Prisma contract failure. Browser smoke dùng fixture bên ngoài và không thay đổi trạng thái các tính năng catalog, checkout, portal hoặc admin. Windows build và runtime được theo dõi độc lập. [Test evidence](audits/V0.1.0B_TEST_EVIDENCE.md)

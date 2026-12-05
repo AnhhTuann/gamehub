@@ -1,6 +1,6 @@
 # Roadmap đề xuất
 
-Chỉ thực hiện V0.1.0A trong lượt này. Thứ tự có thể điều chỉnh theo kết quả audit.
+Thứ tự có thể điều chỉnh theo kết quả audit.
 
 ## V0.1.0A | Full Project Audit & Restoration Foundation
 
