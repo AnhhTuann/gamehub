@@ -380,6 +380,20 @@ test('owner-scoped aliases and nested order reads isolate two customers', async 
         data: { account: null, purchase: null },
       },
     );
+    const staleTab = await request(
+      '{ myOrders { id } }',
+      undefined,
+      other.cookie,
+      {
+        'X-GameHub-Account': userId,
+      },
+    );
+    assert.equal(staleTab.body.errors[0].extensions.code, 'UNAUTHENTICATED');
+    const wildcardLogin = await request(loginOperation, {
+      email: vars.email.replace(/^other-/, '%'),
+      password: vars.password,
+    });
+    assert.equal(wildcardLogin.body.errors[0].message, 'Invalid credentials');
     const owned = await graphql(
       query,
       { user: otherId, order: order.id },

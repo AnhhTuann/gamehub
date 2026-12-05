@@ -26,12 +26,10 @@ function createAuthService(prisma, sessions, limit) {
       const user = await prisma.$transaction(async (tx) => {
         // Serialize registrations for the normalized email without rewriting legacy rows.
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
-        if (
-          await tx.user.findFirst({
-            where: { email: { equals: email, mode: 'insensitive' } },
-            select: { id: true },
-          })
-        ) {
+        const collision = await tx.$queryRaw`
+          SELECT 1 FROM "User" WHERE lower("email") = lower(${email}) LIMIT 1
+        `;
+        if (collision.length) {
           throw new AppError(
             'CONFLICT',
             'Unable to register with these credentials',
@@ -59,10 +57,9 @@ function createAuthService(prisma, sessions, limit) {
       const exact = await prisma.user.findUnique({ where: { email } });
       const candidates = exact
         ? [exact]
-        : await prisma.user.findMany({
-            where: { email: { equals: email.trim(), mode: 'insensitive' } },
-            take: 2,
-          });
+        : await prisma.$queryRaw`
+            SELECT * FROM "User" WHERE lower("email") = lower(${email.trim()}) LIMIT 2
+          `;
       const user = candidates.length === 1 ? candidates[0] : null;
       const matches = await bcrypt.compare(
         password,
