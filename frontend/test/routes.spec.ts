@@ -31,7 +31,7 @@ const routes = [
   ['/product/42', 'Browser fixture game'],
   ['/product/404', 'GAME NOT FOUND'],
   ['/cart', 'Your Cart is Empty'],
-  ['/portal', 'PLAYER DASHBOARD'],
+  ['/portal', 'NO ORDERS FOUND'],
   ['/unmatched-local-test', 'Lost in Style.'],
 ] as const;
 

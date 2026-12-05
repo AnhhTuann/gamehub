@@ -4,7 +4,7 @@ Workflow Development baseline chạy với push và PR vào `restoration/v1` ho�
 
 | Job | Kiểm tra |
 |---|---|
-| Frontend | Lockfile, TypeScript, ESLint, Prettier phạm vi test, Vitest/React Testing Library, build Vite, Playwright Chromium bằng fixture |
+| Frontend (Ubuntu 24.04) | Lockfile, TypeScript, ESLint, Prettier phạm vi test, Vitest/React Testing Library, build Vite, Playwright Chromium bằng fixture |
 | Backend | Lockfile, ESLint và Prettier, PostgreSQL service tạm, Prisma validate/generate, schema và seed chạy hai lần, Node test runner và HTTP smoke |
 | Windows | Một job mỗi project trên Windows. SDK pin riêng, NuGet restore, Release build, kiểm tra advisory và lưu MSBuild binlog |
 

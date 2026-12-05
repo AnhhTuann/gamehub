@@ -56,7 +56,7 @@ namespace OmniWear.WinForms
 
             sidebarPanel.Controls.Add(btnProducts);
             
-            if (GlobalState.UserRole == "ADMIN")
+            if (GlobalState.Role == "ADMIN")
             {
                 sidebarPanel.Controls.Add(btnEmployees);
             }
