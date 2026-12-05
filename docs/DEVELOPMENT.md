@@ -20,7 +20,7 @@ npm run db:seed
 npm run dev
 ```
 
-`setup` tạo các file môi trường còn thiếu với secret ngẫu nhiên, cài bằng lockfile khi checksum thay đổi và generate Prisma Client. Nó giữ file môi trường đã tồn tại. Lệnh `db:init` chỉ áp dụng schema cho URL Compose tương ứng, dùng `db push` với mặc định từ chối mất dữ liệu. Nếu Prisma báo thay đổi mất dữ liệu, dừng và xem xét migration. Lệnh `db:seed` thêm một game tổng hợp bằng upsert, chạy lại giữ nguyên bản ghi. `dev` kiểm tra cổng, tình trạng DB và GraphQL catalog trước khi chạy Vite.
+`setup` tạo các file môi trường còn thiếu với secret ngẫu nhiên, cài bằng lockfile khi checksum thay đổi và generate Prisma Client. Nó giữ file môi trường đã tồn tại. Lệnh `db:init` chỉ áp dụng schema cho URL Compose tương ứng, dùng `migrate deploy` với SQL versioned. Nếu Prisma báo thay đổi mất dữ liệu, dừng và xem xét migration. Lệnh `db:seed` thêm một game tổng hợp bằng upsert, chạy lại giữ nguyên bản ghi. `dev` kiểm tra cổng, tình trạng DB và GraphQL catalog trước khi chạy Vite.
 
 Trong terminal khác, chạy `npm run smoke`, `npm run typecheck`, `npm run lint`, `npm run build` và `npm test`. API mặc định ở `http://127.0.0.1:4000/graphql`, web ở `http://127.0.0.1:3001`. Dùng Ctrl+C để dừng web và API, sau đó `npm run db:down` để dừng Compose và giữ named volume. Trên host đã có dịch vụ dùng các cổng mặc định, đặt cổng khác trước khi chạy setup. [Troubleshooting](TROUBLESHOOTING.md)
 
@@ -58,3 +58,5 @@ Phục hồi vào database mới, đối chiếu dữ liệu trước khi đổi
 ### Backend health V0.2.0A
 
 Sau khi chạy dev, gọi `GET /health/live` để kiểm tra HTTP và `GET /health/ready` để kiểm tra DB. Readiness trả 503 nếu kết nối thất bại hoặc truy vấn health vượt một giây. Khi chẩn đoán, đối chiếu header `X-Request-Id` với log `graphql.errors` hoặc `http.error`. SIGINT/SIGTERM drain HTTP rồi disconnect Prisma. Checkout và admin GraphQL tạm khóa theo [contract inventory](GRAPHQL_CONTRACT.md).
+
+Từ V0.2.0B `db:init` dùng `prisma migrate deploy`. Database đã có từ db push cần đánh giá drift và baseline resolution theo [migration runbook](AUTH_SESSION_MIGRATION.md).

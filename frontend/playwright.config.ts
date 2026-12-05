@@ -5,7 +5,10 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './test',
-  testMatch: '**/*.spec.ts',
+  testMatch:
+    process.env.GAMEHUB_LIVE_AUTH === '1'
+      ? '**/auth.e2e.spec.ts'
+      : '**/routes.spec.ts',
   use: {
     baseURL,
     trace: 'retain-on-failure',

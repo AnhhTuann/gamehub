@@ -20,3 +20,7 @@ SDL `backend/src/graphql/schema.js` giữ nguyên tên, args, nullability và ki
 | `addGame` | `FORBIDDEN` tạm thời cho mọi role | Document khai báo, không thấy màn hình production gọi mutation |
 
 WPF vẫn gửi `products` và `updateInventory` theo hợp đồng catalog/kho OmniWear. WinForms dùng dịch vụ mock. Các operation desktop này và document frontend `GET_CATEGORIES`, `GET_BRANDS` nằm ngoài SDL. Giữ mã desktop và document legacy để đối chiếu khi triển khai V0.7.0. [API hiện hành](API.md)
+
+## Bổ sung V0.2.0B
+
+V0.2.0A ở trên là baseline lịch sử. `AuthPayload.token` chuyển nullable/deprecated, thêm `expiresAt`. Thêm `sessionExpiresAt`, `canViewAdmin`, `logout`, `logoutAll`. `user` và `order` triển khai self policy. `myCart` trả FORBIDDEN tới C. [Ma trận hiện hành](RBAC.md)

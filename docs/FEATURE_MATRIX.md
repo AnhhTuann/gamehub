@@ -56,3 +56,7 @@ Backend integration kiểm tra catalog, khách chưa đăng nhập và đăng k�
 | users/orders/updateOrderStatus/addGame | BLOCKED | Fail closed. Chờ B/C |
 | Order history API | VERIFIED | Chỉ owner active. Trạng thái legacy chưa xác minh trả UNVERIFIED |
 | API Cart read | BROKEN | DT-10 tái xác nhận. Không thay schema |
+
+## V0.2.0B
+
+Browser đăng ký/login/logout dùng API thật. Customer Portal và Checkout yêu cầu session, admin shell yêu cầu ADMIN. Cart và nghiệp vụ quản trị vẫn BLOCKED. Hai desktop GUI vẫn BLOCKED. [RBAC](RBAC.md)

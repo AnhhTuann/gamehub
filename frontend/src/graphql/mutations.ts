@@ -3,7 +3,7 @@ import { gql } from '@apollo/client';
 export const LOGIN = gql`
   mutation Login($email: String!, $password: String!) {
     login(email: $email, password: $password) {
-      token
+      expiresAt
       user {
         id
         email
@@ -17,7 +17,7 @@ export const LOGIN = gql`
 export const REGISTER = gql`
   mutation Register($email: String!, $password: String!, $name: String!) {
     register(email: $email, password: $password, name: $name) {
-      token
+      expiresAt
       user {
         id
         email

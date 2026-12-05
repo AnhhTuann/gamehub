@@ -1,20 +1,21 @@
 const { createAuthService } = require('../services/authService');
-const { createCartService } = require('../services/cartService');
 const { createAccount } = require('../modules/account');
 const { createCatalog } = require('../modules/catalog');
+const { authorize, can } = require('../security/policy');
+const { uuid } = require('../shared/validation');
 const { AppError } = require('../shared/errors');
 
 function unavailable() {
   throw new AppError('NOT_FOUND', 'Operation is not implemented');
 }
 
-function restricted() {
+function restricted(_, __, context) {
+  context.audit('policy.denied');
   throw new AppError('FORBIDDEN', 'Operation is temporarily unavailable');
 }
 
-function createResolvers(prisma, jwtSecret) {
-  const auth = createAuthService(prisma, jwtSecret);
-  const cart = createCartService(prisma);
+function createResolvers(prisma, sessions, limit) {
+  const auth = createAuthService(prisma, sessions, limit);
   const catalog = createCatalog(prisma);
   const account = createAccount(prisma);
   const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
@@ -35,27 +36,40 @@ function createResolvers(prisma, jwtSecret) {
     OrderItem: { game: itemGame },
     CartItem: { game: itemGame },
     Query: {
-      me: (_, __, { user }) => account.requireActive(user),
+      me: (_, __, { user }) => authorize(user, 'account.read.self'),
+      sessionExpiresAt: (_, __, { session }) =>
+        session?.expiresAt.toISOString() ?? null,
+      canViewAdmin: (_, __, { user }) => can(user, 'admin.view'),
       games: () => catalog.list(),
       game: (_, { id }) => catalog.byId(id),
       gameByRawgId: (_, { rawgId }) => catalog.byRawgId(rawgId),
-      async myCart(_, __, { user }) {
-        const owner = await account.requireActive(user);
-        return cart.getOrCreateCart(owner.id);
+      myCart: restricted,
+      myOrders: (_, __, { user }) =>
+        account.orders(authorize(user, 'order.read.self').id),
+      user: (_, { id }, { user }) => {
+        const owner = authorize(user, 'account.read.self');
+        return owner.id === uuid(id) ? owner : null;
       },
-      async myOrders(_, __, { user }) {
-        const owner = await account.requireActive(user);
-        return account.orders(owner.id);
-      },
-      user: unavailable,
       cart: unavailable,
-      order: unavailable,
+      order: (_, { id }, { user }) => {
+        const owner = authorize(user, 'order.read.self');
+        return account.order(uuid(id), owner.id);
+      },
       users: restricted,
       orders: restricted,
     },
     Mutation: {
-      register: (_, args) => auth.register(args),
-      login: (_, args) => auth.login(args),
+      register: (_, args, context) => auth.register(args, context),
+      login: (_, args, context) => auth.login(args, context),
+      logout: (_, __, context) => {
+        if (!context.browserOrigin)
+          throw new AppError('FORBIDDEN', 'Browser origin required');
+        return sessions.revoke(context);
+      },
+      logoutAll: (_, __, context) => {
+        authorize(context.user, 'session.manage.self');
+        return sessions.revoke(context, true);
+      },
       addToCart: restricted,
       removeFromCart: restricted,
       createOrder: restricted,

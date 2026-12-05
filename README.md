@@ -22,3 +22,5 @@ Dùng Node theo `.nvmrc`, npm 10.9.11 và Docker Compose. Chạy `npm run doctor
 ## Backend V0.2.0A
 
 API dùng Apollo Server 5 và Express 5. Health kiểm tra HTTP và PostgreSQL riêng. Các thao tác quản trị và ghi đơn/giỏ chưa an toàn đang khóa theo [GraphQL contract](docs/GRAPHQL_CONTRACT.md). [Milestone](docs/milestones/V0.2.0.md)
+
+V0.2.0B dùng phiên browser thật và role policy phía server. Xem [Authentication](docs/AUTHENTICATION.md), [RBAC](docs/RBAC.md) và [Migration runbook](docs/AUTH_SESSION_MIGRATION.md).

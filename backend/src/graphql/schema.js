@@ -11,7 +11,8 @@ const typeDefs = `#graphql
   }
 
   type AuthPayload {
-    token: String!
+    token: String @deprecated(reason: "Browser sessions use an HttpOnly cookie")
+    expiresAt: String!
     user: User!
   }
 
@@ -84,6 +85,8 @@ const typeDefs = `#graphql
     users: [User!]!
     user(id: ID!): User
     me: User
+    sessionExpiresAt: String
+    canViewAdmin: Boolean!
 
     games: [Game!]!
     game(id: ID!): Game
@@ -98,6 +101,8 @@ const typeDefs = `#graphql
   }
 
   type Mutation {
+    logout: Boolean!
+    logoutAll: Boolean!
     register(email: String!, password: String!, name: String!, phone: String, address: String): AuthPayload!
     login(email: String!, password: String!): AuthPayload!
 

@@ -14,3 +14,5 @@
 | Tách V0.2.0 thành A/B/C/D | Giữ thay đổi dependency/lifecycle có thể review riêng trước RBAC và Cart migration | Revert từng commit; schema và dữ liệu giữ nguyên trong pha A |
 | Apollo 5 với Express 5 và integration chính thức | Bỏ dependency EOL và đưa proxy-addr lên bản vá | Rollback dependency chỉ trong development có cô lập, giữ biện pháp fail closed |
 | Tạm khóa ghi giao dịch/quản trị và chuẩn hóa trạng thái legacy lúc đọc | Quyền và payment verification có gate riêng. Giữ lịch sử order trong DB | Mở từng operation sau regression test ở B/C |
+
+| Opaque browser cookie và AuthSession | Thu hồi tại server, giảm lưu credential Javascript và giữ role hiện hành | Restore additive migration trên bản sao, cấp lại session, duy trì fail-closed |

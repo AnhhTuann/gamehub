@@ -25,3 +25,5 @@
 - Bỏ hai service OmniWear không còn caller active. Giữ revision trong Git. WPF operations và DTO legacy tiếp tục theo dõi ở V0.7.0.
 - DT-10 giữ nguyên expected failure và Prisma schema. V0.2.0C cần quyết định cardinality, xử lý các dòng trùng nếu có, backfill trước constraint và rollback theo từng bước.
 - Session lifecycle, role và ownership toàn hệ chờ B. Inventory và order integrity chờ C. Rate/query limits, High transitive và release blockers chờ D. [Trạng thái findings](SECURITY_TRACKING.md)
+
+V0.2.0B giữ DT-10 chờ C. Shared rate limit, cleanup expired sessions, email verification/reset, desktop credentials và thao tác công nhận/đổi role có audit trail chờ pha tương ứng. Admin cũ được giữ để tham khảo khi có API thật.

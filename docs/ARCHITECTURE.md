@@ -11,3 +11,7 @@ Giữ React, GraphQL, Prisma và hai desktop client. API kiểm tra phiên, quy�
 ## Runtime backend V0.2.0A
 
 `src/index.js` quản lý loopback HTTP, tín hiệu và pool Prisma. `src/app/createApp.js` cấu hình Express 5, Apollo 5, context, CORS và error boundary. GraphQL resolver điều phối auth/cart service và module catalog/account. Cùng một PrismaClient cho các module của runtime. CLI seed độc lập có lifecycle riêng. `src/database/readiness.js` giới hạn thời gian phản hồi và chia sẻ một truy vấn health đang chờ.
+
+## V0.2.0B
+
+GraphQL context xác minh AuthSession/active User, resolver gọi registry permission và module account scope. Web dùng Zustand in-memory và cookie HttpOnly. [Sơ đồ Before/After](AUTHENTICATION.md)

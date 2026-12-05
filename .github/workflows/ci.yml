@@ -82,21 +82,28 @@ jobs:
       - run: npm run format:check
       - run: npm run db:validate
       - run: npm run db:generate
-      - run: npx --no-install prisma db push --skip-generate
+      - run: npx --no-install prisma migrate deploy
       - run: npm run seed && npm run seed
       - run: npm test
-      - name: Integration and process smoke
+      - name: Install storefront for live browser authentication
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx --no-install playwright install --with-deps chromium
+      - name: Integration, process smoke and live browser authentication
         shell: bash
         run: |
           export JWT_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
           echo "::add-mask::$JWT_SECRET"
           npm run test:integration
           log="$(mktemp)"
-          node src/index.js >"$log" 2>&1 &
+          DEV_ORIGINS=http://127.0.0.1:43173 node src/index.js >"$log" 2>&1 &
           api_pid=$!
           trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; cat "$log"; rm "$log"' EXIT
           cd ..
           GAMEHUB_REQUIRE_FIXTURE=1 npm run smoke
+          GAMEHUB_LIVE_AUTH=1 npm --prefix frontend run test:e2e
 
   desktop:
     name: Windows / ${{ matrix.app }}

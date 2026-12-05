@@ -20,6 +20,7 @@ import {
   Bell
 } from 'lucide-react';
 import { useQuery } from '@apollo/client';
+import { expireSession, isUnauthenticated, signOut } from '../services/session';
 import { MY_ORDERS } from '../graphql/mutations';
 import { ProductCard } from '../components/common/ProductCard';
 
@@ -74,11 +75,19 @@ export const CustomerPortal = () => {
     setWishlistItems(prev => prev.filter(item => item.id !== id));
   };
 
-  const { data, loading } = useQuery(MY_ORDERS);
+  const { data, loading, error } = useQuery(MY_ORDERS, {
+    fetchPolicy: 'no-cache',
+    onError: (error) => { if (isUnauthenticated(error)) expireSession(); },
+  });
   const orders = data?.myOrders || [];
 
   const renderOrders = () => {
     if (loading) return <div className="text-white text-center py-20 font-pixel">LOADING ORDERS...</div>;
+    if (error) return <p role="alert" className="text-center py-20">
+      {error.graphQLErrors.some(item => item.extensions.code === 'FORBIDDEN')
+        ? 'You don’t have access to these orders.'
+        : 'Unable to load your orders.'}
+    </p>;
     if (orders.length === 0) return <div className="text-white text-center py-20 font-pixel text-[#6272a4]">NO ORDERS FOUND</div>;
 
     return (
@@ -200,7 +209,7 @@ export const CustomerPortal = () => {
       {/* Mobile Sidebar Toggle Header */}
       <div className="md:hidden flex items-center justify-between p-6 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] sticky top-0 z-30">
         <h2 className="font-pixel text-sm font-bold text-[var(--accent)] tracking-wider">PLAYER DASHBOARD</h2>
-        <button className="text-zinc-400 hover:text-white transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+        <button aria-label="Portal menu" aria-expanded={isMobileMenuOpen} className="text-zinc-400 hover:text-white transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
@@ -253,10 +262,13 @@ export const CustomerPortal = () => {
           </div>
 
           <div className="mt-auto md:mt-12 w-full">
-             <button className="flex items-center gap-4 px-5 py-4 w-full text-left text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-card)] rounded-lg transition-colors uppercase tracking-widest text-xs font-bold group">
+             <button onClick={() => void signOut()} className="flex items-center gap-4 px-5 py-4 w-full text-left text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-card)] rounded-lg transition-colors uppercase tracking-widest text-xs font-bold group">
                <LogOut className="w-5 h-5 group-hover:text-[var(--danger)]" />
                Sign Out
              </button>
+            <button onClick={() => void signOut(true)} className="px-5 py-4 text-xs font-bold uppercase">
+              Sign out everywhere
+            </button>
           </div>
         </aside>
 

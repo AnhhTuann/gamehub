@@ -20,3 +20,9 @@
 - Nâng dependency Apollo/Express và các bản vá frontend. Audit CI kiểm tra ngưỡng Critical.
 - Tách bootstrap, middleware, resolver và module nghiệp vụ. Thêm health, shared Prisma lifecycle và redaction log.
 - Giữ SDL. Khóa operation chưa an toàn và hiển thị trạng thái thanh toán legacy là UNVERIFIED ở hợp đồng đọc order.
+
+## V0.2.0B
+
+- Session cookie HttpOnly có thể thu hồi, role registry và kiểm tra ownership ở GraphQL.
+- Frontend hợp nhất Zustand auth, đăng nhập thật và bảo vệ route.
+- Migration AuthSession additive và kiểm thử browser với backend thật.

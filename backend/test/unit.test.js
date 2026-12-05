@@ -199,3 +199,13 @@ test('live frontend GraphQL documents validate against backend SDL', () => {
     }
   }
 });
+
+test('login rate limiter bounds attempts independently by action', () => {
+  const { createLoginLimit } = require('../src/security/loginLimit');
+  const limit = createLoginLimit();
+  for (let count = 0; count < 20; count += 1) limit('loopback', 'login');
+  assert.throws(() => limit('loopback', 'login'), {
+    code: 'TOO_MANY_REQUESTS',
+  });
+  assert.doesNotThrow(() => limit('loopback', 'register'));
+});

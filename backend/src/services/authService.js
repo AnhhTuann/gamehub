@@ -1,44 +1,84 @@
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
+const { randomBytes } = require('node:crypto');
 const { AppError } = require('../shared/errors');
 const validation = require('../shared/validation');
+const { roles } = require('../security/policy');
 
-function createAuthService(prisma, jwtSecret) {
-  function issueSession(user) {
-    const token = jwt.sign({ userId: user.id, role: user.role }, jwtSecret, {
-      algorithm: 'HS256',
-      expiresIn: '7d',
-    });
-    return { token, user };
+const dummyHash = bcrypt.hashSync(randomBytes(32).toString('hex'), 10);
+
+function createAuthService(prisma, sessions, limit) {
+  function start(context, action) {
+    if (!context.browserOrigin)
+      throw new AppError('FORBIDDEN', 'Browser origin required');
+    limit(context.ip, action);
   }
 
   return {
-    async register({ email, password, name, phone, address }) {
+    async register({ email, password, name, phone, address }, context) {
+      start(context, 'register');
+      email = email.trim().toLowerCase();
       validation.email(email);
       validation.password(password);
       validation.text(name, 'name', 120, true);
       validation.text(phone, 'phone', 40);
       validation.text(address, 'address', 500);
       const hashedPassword = await bcrypt.hash(password, 10);
-      const user = await prisma.user.create({
-        data: { email, password: hashedPassword, name, phone, address },
+      const user = await prisma.$transaction(async (tx) => {
+        // Serialize registrations for the normalized email without rewriting legacy rows.
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
+        if (
+          await tx.user.findFirst({
+            where: { email: { equals: email, mode: 'insensitive' } },
+            select: { id: true },
+          })
+        ) {
+          throw new AppError(
+            'CONFLICT',
+            'Unable to register with these credentials',
+          );
+        }
+        return tx.user.create({
+          data: {
+            email,
+            password: hashedPassword,
+            name: name.trim(),
+            phone,
+            address,
+            role: 'CUSTOMER',
+          },
+        });
       });
-      return issueSession(user);
+      context.audit('auth.registration');
+      return sessions.issue(user, context);
     },
 
-    async login({ email, password }) {
+    async login({ email, password }, context) {
+      start(context, 'login');
       validation.text(email, 'email', 254, true);
-      // Keep bcrypt's legacy comparison for existing hashes. Enforce 72 bytes on new registrations.
       validation.text(password, 'password', 1024, true);
-      const user = await prisma.user.findUnique({ where: { email } });
+      const exact = await prisma.user.findUnique({ where: { email } });
+      const candidates = exact
+        ? [exact]
+        : await prisma.user.findMany({
+            where: { email: { equals: email.trim(), mode: 'insensitive' } },
+            take: 2,
+          });
+      const user = candidates.length === 1 ? candidates[0] : null;
+      const matches = await bcrypt.compare(
+        password,
+        user?.password ?? dummyHash,
+      );
       if (
+        !matches ||
         !user?.password ||
-        !(await bcrypt.compare(password, user.password)) ||
-        !user.isActive
+        !user.isActive ||
+        !roles.has(user.role)
       ) {
+        context.audit('auth.login_failed');
         throw new AppError('UNAUTHENTICATED', 'Invalid credentials');
       }
-      return issueSession(user);
+      context.audit('auth.login');
+      return sessions.issue(user, context);
     },
   };
 }

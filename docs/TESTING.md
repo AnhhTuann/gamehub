@@ -32,3 +32,7 @@ Kiểm tra foundation gồm `git diff --exit-code archive/legacy-gamehub HEAD` t
 ## V0.2.0A
 
 Unit test kiểm tra CLI thiếu secret, bind failure, timeout readiness, shutdown và redaction với injected dependency. HTTP integration dùng PostgreSQL thật để kiểm tra catalog, auth, CORS, privacy, operation gates và health. Frontend documents được kiểm tra với SDL. Playwright route smoke vẫn dùng fixture ngoài. [Bằng chứng](audits/V0.2.0A_BACKEND_ARCHITECTURE.md)
+
+## V0.2.0B
+
+Backend CI cài frontend và chạy thêm `GAMEHUB_LIVE_AUTH=1 npm --prefix frontend run test:e2e` với API sống, PostgreSQL test và browser origin phù hợp. Route visual fixture suite tách riêng. [Evidence](audits/V0.2.0B_AUTHENTICATION_RBAC.md)

@@ -19,6 +19,7 @@ model User {
   createdAt DateTime @default(now())
 
   carts    Cart[]
+  authSessions AuthSession[]
   orders   Order[]
   reviews  Review[]
   addedGames Game[] @relation("AddedGames")
@@ -135,4 +136,16 @@ model Review {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+}
+
+model AuthSession {
+  digest    String    @id
+  userId    String
+  role      String
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
 }

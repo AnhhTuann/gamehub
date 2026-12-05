@@ -13,7 +13,7 @@ export const CartDrawer = () => {
   const removeFromCart = useCartStore((state) => state.removeFromCart);
   const cartTotal = useCartStore((state) => state.cartTotal)();
 
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isAuthenticated = useAuthStore((state) => state.status === 'AUTHENTICATED');
   const [isAuthModalOpen, setIsAuthModalOpen] = React.useState(false);
   const navigate = useNavigate();
 

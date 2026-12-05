@@ -2,15 +2,28 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from '../src/App';
 import { useCartStore } from '../src/store/useCartStore';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { anonymousSession, useAuthStore } from '../src/store/useAuthStore';
 
-beforeEach(() => vi.stubGlobal('scrollTo', vi.fn()));
+const guest = () =>
+  Response.json({
+    errors: [
+      { message: 'Not authenticated', extensions: { code: 'UNAUTHENTICATED' } },
+    ],
+  });
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => guest()),
+  );
+  useAuthStore.setState({ ...anonymousSession, status: 'INITIALIZING' });
+});
 
 afterEach(() => {
   cleanup();
   useCartStore.getState().clearCart();
   useCartStore.getState().closeCart();
-  useAuthStore.getState().logout();
   vi.unstubAllGlobals();
 });
 
@@ -34,11 +47,12 @@ test('Shop shows loading and then an empty catalog with an external fixture', as
   let finish!: (response: Response) => void;
   vi.stubGlobal(
     'fetch',
-    vi.fn(
-      () =>
-        new Promise<Response>((resolve) => {
-          finish = resolve;
-        }),
+    vi.fn((url: string) =>
+      url.includes('/graphql')
+        ? Promise.resolve(guest())
+        : new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
     ),
   );
   window.history.replaceState({}, '', '/shop');
@@ -59,17 +73,17 @@ test('Zustand cart keeps one line and removes it by game id', () => {
   expect(cartTotal()).toBe(0);
 });
 
-test('Zustand session stores and clears token and user', () => {
-  const user = {
-    id: 'local',
-    name: 'Local',
-    email: 'local@example.invalid',
-    role: 'CUSTOMER',
-  };
-  useAuthStore.getState().setAuth(user, 'session-fixture');
-  expect(useAuthStore.getState().isAuthenticated).toBe(true);
-  expect(localStorage.getItem('token')).toBe('session-fixture');
-  useAuthStore.getState().logout();
-  expect(useAuthStore.getState().user).toBeNull();
+test('legacy storage is cleared and does not authorize the admin route', async () => {
+  localStorage.setItem('token', 'legacy-fixture');
+  localStorage.setItem('user', JSON.stringify({ role: 'ADMIN' }));
+  localStorage.setItem('omniwear-theme', 'dark');
+  window.history.replaceState({}, '', '/admin');
+  render(<App />);
+  expect(
+    await screen.findByRole('heading', { name: 'PLAYER 1 LOGIN' }),
+  ).toBeTruthy();
+  expect(useAuthStore.getState().status).toBe('ANONYMOUS');
   expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+  expect(localStorage.getItem('omniwear-theme')).toBe('dark');
 });

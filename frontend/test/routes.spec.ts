@@ -4,6 +4,26 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route('**/*', async (route) => {
     if (route.request().url().startsWith(`${baseURL}/`))
       return route.continue();
+    if (new URL(route.request().url()).pathname === '/graphql') {
+      const headers = {
+        'access-control-allow-origin': baseURL!,
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-headers': 'content-type',
+      };
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers });
+      return route.fulfill({
+        headers,
+        json: {
+          errors: [
+            {
+              message: 'Not authenticated',
+              extensions: { code: 'UNAUTHENTICATED' },
+            },
+          ],
+        },
+      });
+    }
     if (route.request().url().startsWith('https://api.rawg.io/')) {
       const url = new URL(route.request().url());
       if (url.pathname === '/api/games/42') {
@@ -31,7 +51,7 @@ const routes = [
   ['/product/42', 'Browser fixture game'],
   ['/product/404', 'GAME NOT FOUND'],
   ['/cart', 'Your Cart is Empty'],
-  ['/portal', 'NO ORDERS FOUND'],
+  ['/portal', 'PLAYER 1 LOGIN'],
   ['/unmatched-local-test', 'Lost in Style.'],
 ] as const;
 

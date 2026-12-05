@@ -5,3 +5,5 @@
 V0.1.0B dùng Node theo `.nvmrc` và npm trong root package manifest. Dùng `npm run setup` để tạo env và cài theo lockfile. Dùng Compose project và database riêng tên `gamehub_test` cho integration test. Ghi SHA của GitHub Actions cùng trạng thái từng job. Xem [runbook](docs/DEVELOPMENT.md) và [CI](docs/CI.md).
 
 V0.2.0A dùng chung một Prisma client trong API process. Khi thêm resolver, cập nhật [GraphQL contract inventory](docs/GRAPHQL_CONTRACT.md) và [security tracking](docs/SECURITY_TRACKING.md). Giữ fail-closed đến khi policy B/C có test và dùng DB test riêng.
+
+V0.2.0B yêu cầu kiểm tra policy và ownership server-side, cùng test session revoke bằng PostgreSQL thật. Xem [RBAC](docs/RBAC.md) và [Migration runbook](docs/AUTH_SESSION_MIGRATION.md).

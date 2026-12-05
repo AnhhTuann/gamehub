@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Gamepad2 } from 'lucide-react';
-import { useMutation } from '@apollo/client';
-import { LOGIN, REGISTER } from '../../graphql/mutations';
-import { useAuthStore } from '../../store/useAuthStore';
+import { authenticate } from '../../services/session';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -28,37 +26,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   
-  const setAuth = useAuthStore((state) => state.setAuth);
-
-  const [login] = useMutation(LOGIN, {
-    onCompleted: (data) => {
-      setAuth(data.login.user, data.login.token);
-      onSuccess();
-      onClose();
-    },
-    onError: (err) => {
-      setError(err.message);
-    }
-  });
-
-  const [register] = useMutation(REGISTER, {
-    onCompleted: (data) => {
-      setAuth(data.register.user, data.register.token);
-      onSuccess();
-      onClose();
-    },
-    onError: (err) => {
-      setError(err.message);
-    }
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const [pending, setPending] = useState(false);
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (pending) return;
     setError('');
-    if (isLogin) {
-      login({ variables: { email, password } });
-    } else {
-      register({ variables: { email, password, name } });
+    setPending(true);
+    try {
+      await authenticate(isLogin ? 'login' : 'register', { email, password, ...(isLogin ? {} : { name }) });
+      setPassword('');
+      onSuccess();
+      onClose();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to sign in');
+    } finally {
+      setPending(false);
     }
   };
 
@@ -133,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
             />
 
             <button 
-                type="submit"
+                type="submit" disabled={pending}
                 className="w-full py-4 mt-4 bg-[#bd93f9] text-black font-pixel text-[10px] tracking-widest uppercase rounded hover:bg-[#ff79c6] hover:-translate-y-1 transition-all duration-300"
                 style={{ boxShadow: '4px 4px 0 0 rgba(0,0,0,0.5)' }}
             >

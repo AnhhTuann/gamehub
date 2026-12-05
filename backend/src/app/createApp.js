@@ -6,31 +6,23 @@ const {
 const { expressMiddleware } = require('@as-integrations/express5');
 const express = require('express');
 const cors = require('cors');
-const jwt = require('jsonwebtoken');
 const typeDefs = require('../graphql/schema');
 const { createResolvers } = require('../graphql/resolvers');
 const { createReadiness } = require('../database/readiness');
 const { formatGraphqlError } = require('../shared/errors');
-const { uuid } = require('../shared/validation');
-
-function getUser(authorization, secret) {
-  if (!authorization?.startsWith('Bearer ')) return null;
-  try {
-    const claims = jwt.verify(authorization.slice(7), secret, {
-      algorithms: ['HS256'],
-    });
-    if (typeof claims?.userId !== 'string') return null;
-    return { userId: uuid(claims.userId) };
-  } catch {
-    return null;
-  }
-}
+const { createSessions } = require('../security/session');
+const { createLoginLimit } = require('../security/loginLimit');
 
 async function createApp({ app, httpServer, prisma, config, logger }) {
   const ready = createReadiness(prisma, config.readinessTimeoutMs ?? 1000);
+  const sessions = createSessions(
+    prisma,
+    config.jwtSecret,
+    process.env.NODE_ENV === 'production',
+  );
   const server = new ApolloServer({
     typeDefs,
-    resolvers: createResolvers(prisma, config.jwtSecret),
+    resolvers: createResolvers(prisma, sessions, createLoginLimit()),
     includeStacktraceInErrorResponses: false,
     stopOnTerminationSignals: false,
     formatError: formatGraphqlError,
@@ -103,13 +95,32 @@ async function createApp({ app, httpServer, prisma, config, logger }) {
       }
       next();
     },
-    cors({ origin: config.origins, exposedHeaders: ['X-Request-Id'] }),
+    cors({
+      origin: config.origins,
+      credentials: true,
+      exposedHeaders: ['X-Request-Id'],
+    }),
     express.json(),
     expressMiddleware(server, {
-      context: async ({ req }) => ({
-        user: getUser(req.headers.authorization, config.jwtSecret),
-        requestId: req.requestId,
-      }),
+      context: async ({ req, res }) => {
+        const browserOrigin = config.origins.includes(req.headers.origin);
+        const current = browserOrigin ? await sessions.read(req) : null;
+        const expectedAccount = req.get('X-GameHub-Account');
+        const session =
+          expectedAccount && expectedAccount !== current?.userId
+            ? null
+            : current;
+        res.set('Cache-Control', 'no-store');
+        return {
+          session,
+          user: session?.user,
+          browserOrigin,
+          res,
+          ip: req.ip,
+          requestId: req.requestId,
+          audit: (event) => logger.info({ event, requestId: req.requestId }),
+        };
+      },
     }),
   );
 

@@ -18,3 +18,14 @@ MITIGATED là biện pháp tạm thời đã kiểm thử. VERIFIED ghi nhận k
 | GH-12 | Medium | Credential mẫu trong lịch sử | Environment tách riêng. Xoay credential thật ở nơi từng dùng | D | Baseline review và staged diff | MITIGATED |
 | GH-13 | Medium | Checkout quantity và phone placeholder | Mutation checkout khóa | C | HTTP denied | MITIGATED |
 | GH-14 | Informational | Chưa có chính sách Warehouse | Operations quản trị khóa, role matrix chờ B | B/V0.7.0 | HTTP admin mutation denied | OPEN |
+
+## V0.2.0B
+
+| ID | Status | Bằng chứng |
+|---|---|---|
+| GH-01 | VERIFIED | Owner-scoped account/order; users/orders toàn cục vẫn khóa |
+| GH-02 | MITIGATED | updateOrderStatus khóa đến C |
+| GH-06 | VERIFIED | Contributor field null, nested/alias tests |
+| GH-07 | VERIFIED | Cookie lifecycle, active account, role snapshot và revocation trigger |
+| GH-11 | VERIFIED | Browser bỏ token storage, clear Apollo và localStorage auth keys. Error mapping từ A giữ nguyên |
+| GH-14 | MITIGATED | Warehouse có self policy. Inventory nghiệp vụ chờ V0.7.0 |

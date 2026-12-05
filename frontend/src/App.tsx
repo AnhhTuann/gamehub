@@ -4,7 +4,7 @@ import { ApolloProvider } from '@apollo/client';
 import { client } from './apollo';
 import { CartProvider } from './context/CartContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
+import { SessionGate, SessionInitializer } from './components/common/SessionGate';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
@@ -12,7 +12,6 @@ import { Cart } from './pages/Cart';
 import { ProductDetail } from './pages/ProductDetail';
 import { Checkout } from './pages/Checkout';
 import { Auth } from './pages/Auth';
-import { Admin } from './pages/Admin';
 import { CustomerPortal } from './pages/CustomerPortal';
 import { NotFound } from './pages/NotFound';
 import { Specials } from './pages/Specials';
@@ -23,7 +22,7 @@ export default function App() {
     <ApolloProvider client={client}>
       <BrowserRouter>
         <ThemeProvider>
-          <AuthProvider>
+          <SessionInitializer />
             <CartProvider>
               <Routes>
                 <Route path="/" element={<MainLayout />}>
@@ -31,17 +30,25 @@ export default function App() {
                   <Route path="shop" element={<Shop />} />
                   <Route path="cart" element={<Cart />} />
                   <Route path="product/:id" element={<ProductDetail />} />
-                  <Route path="checkout" element={<Checkout />} />
-                  <Route path="portal" element={<CustomerPortal />} />
+                  <Route element={<SessionGate />} >
+                    <Route path="checkout" element={<Checkout />} />
+                    <Route path="portal" element={<CustomerPortal />} />
+                  </Route>
                   <Route path="specials" element={<Specials />} />
                   <Route path="news" element={<News />} />
                 </Route>
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/admin" element={<Admin />} />
+                <Route element={<SessionGate guest />}>
+                  <Route path="/auth" element={<Auth />} />
+                </Route>
+                <Route element={<SessionGate admin />}>
+                  <Route path="/admin" element={<main className="p-8">
+                    <h1>Admin Dashboard</h1>
+                    <p>Management operations are currently unavailable.</p>
+                  </main>} />
+                </Route>
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </CartProvider>
-          </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>
     </ApolloProvider>

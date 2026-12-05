@@ -5,3 +5,5 @@ V0.1.0A ghi nhận baseline Git, kiểm kê, build web, schema/Prisma, PostgreSQ
 V0.1.0B đã xác minh workflow dev, test và CI qua fresh clone và bốn job GitHub Actions. Trạng thái phát hành dựa vào [gate V0.1.0B](milestones/V0.1.0.md#v010b) và [bằng chứng kiểm thử](audits/V0.1.0B_TEST_EVIDENCE.md).
 
 V0.2.0 gồm pha A về kiến trúc/dependency, B về RBAC, C về toàn vẹn giao dịch và D về hardening. Theo dõi [gate pha A](milestones/V0.2.0.md) và [security matrix](SECURITY_TRACKING.md).
+
+V0.2.0B triển khai cookie session, RBAC, kiểm tra ownership và auth web. [Gate và bằng chứng](milestones/V0.2.0.md). V0.2.0C chưa bắt đầu.

@@ -1,32 +1,28 @@
 import { create } from 'zustand';
 
-interface User {
+export interface SessionUser {
   id: string;
   email: string;
   name: string;
   role: string;
 }
 
+type SessionStatus = 'INITIALIZING' | 'ANONYMOUS' | 'AUTHENTICATED' | 'REFRESHING' | 'EXPIRED' | 'ERROR';
+
 interface AuthState {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
-  logout: () => void;
+  status: SessionStatus;
+  user: SessionUser | null;
+  canViewAdmin: boolean;
+  expiresAt: string | null;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: JSON.parse(localStorage.getItem('user') || 'null'),
-  token: localStorage.getItem('token'),
-  isAuthenticated: !!localStorage.getItem('token'),
-  setAuth: (user, token) => {
-    localStorage.setItem('user', JSON.stringify(user));
-    localStorage.setItem('token', token);
-    set({ user, token, isAuthenticated: true });
-  },
-  logout: () => {
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    set({ user: null, token: null, isAuthenticated: false });
-  },
+export const anonymousSession = {
+  user: null,
+  canViewAdmin: false,
+  expiresAt: null,
+};
+
+export const useAuthStore = create<AuthState>(() => ({
+  ...anonymousSession,
+  status: 'INITIALIZING',
 }));

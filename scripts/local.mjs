@@ -126,7 +126,7 @@ async function main() {
     const url = process.env.DATABASE_URL ?? backend.DATABASE_URL;
     if (url !== config.url) throw new Error('DATABASE_URL must match the dedicated Compose database');
     compose('exec', '-T', 'postgres', 'pg_isready', '-U', 'gamehub', '-d', config.db);
-    return run(npm, [npmCli, 'exec', '--no', '--', 'prisma', 'db', 'push', '--skip-generate'], { cwd: 'backend' });
+    return run(npm, [npmCli, 'exec', '--no', '--', 'prisma', 'migrate', 'deploy'], { cwd: 'backend' });
   }
   if (command !== 'dev') throw new Error('Unknown local workflow command');
 

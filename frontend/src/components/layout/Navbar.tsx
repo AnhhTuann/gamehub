@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
+import { useAuthStore } from '../../store/useAuthStore';
+import { signOut } from '../../services/session';
 import { BrandLogo } from '../common/BrandLogo';
 
 export const Navbar = () => {
@@ -13,7 +14,8 @@ export const Navbar = () => {
   const openCart = useCartStore((state) => state.openCart);
   const cartCount = cart.length;
   const { toggleTheme, isDark } = useTheme();
-  const { isLoggedIn, user, logout } = useAuth();
+  const { status, user } = useAuthStore();
+  const isLoggedIn = status === 'AUTHENTICATED';
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -122,10 +124,10 @@ export const Navbar = () => {
             {isLoggedIn ? (
               <div className="hidden sm:flex items-center gap-3 ml-2 border-l border-[var(--border-primary)] pl-4">
                 <Link to="/portal" className="text-sm font-bold text-[var(--accent)] hover:text-[var(--neon-pink)] transition-colors">
-                  Hi, {user?.username}
+                  Hi, {user?.name}
                 </Link>
                 <button 
-                  onClick={logout}
+                  onClick={() => void signOut()}
                   className="p-1.5 text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-tertiary)] rounded transition-colors"
                   title="Logout"
                 >
