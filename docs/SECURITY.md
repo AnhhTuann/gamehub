@@ -1,6 +1,6 @@
 # Phát hiện bảo mật
 
-Các mục dưới đây đều mở. Bằng chứng qua đọc mã trừ kết quả npm audit. Kiểm tra runtime chỉ dùng truy vấn catalog local vô hại.
+Bảng đầu ghi nhận trạng thái ở baseline V0.1.0A. Bằng chứng qua đọc mã trừ kết quả npm audit. Kiểm tra runtime chỉ dùng truy vấn catalog local vô hại.
 
 | ID | Severity | Phát hiện và nơi xác minh | Hướng xử lý |
 |---|---|---|---|

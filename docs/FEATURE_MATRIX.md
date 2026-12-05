@@ -10,16 +10,16 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
 | Cart page | BROKEN | Context tách khỏi Zustand của nút Add và drawer |
 | Checkout | BLOCKED | createOrder bị khóa tới V0.2.0C |
-| Auth page | MOCK | Submit tạo phiên Context từ tên nhập, tách khỏi JWT AuthModal |
-| Auth Modal | IMPLEMENTED | LOGIN/REGISTER Apollo, cập nhật Zustand |
-| Customer Portal orders | IMPLEMENTED | MY_ORDERS, chưa test sau login |
+| Auth page | VERIFIED | Login/register thật, cookie HttpOnly. Playwright qua PostgreSQL trên desktop/mobile |
+| Auth Modal | IMPLEMENTED | Gọi cùng service đăng nhập/đăng ký thật như Auth page |
+| Customer Portal orders | VERIFIED | MY_ORDERS sau login, phân quyền owner và response lỗi riêng |
 | Customer Portal key, wishlist | MOCK | Chuỗi sinh ngẫu nhiên và danh sách fixture |
-| Admin route | VERIFIED | HTTP 200 và có ảnh local; route thiếu guard |
+| Admin route | VERIFIED | ADMIN tới shell được bảo vệ. Guest redirect, CUSTOMER nhận denied |
 | Admin Orders, Catalog, Overview, phần quản trị còn lại | MOCK | Fixture, biểu đồ và local component state, thiếu CRUD nghiệp vụ |
 | News | PARTIAL | RAWG release feed, thiếu kiểm chứng nội dung ngoài |
 | Specials | PARTIAL | CheapShark và fallback mock |
 | Not Found | IMPLEMENTED | Catch-all client, có ảnh baseline |
-| MainLayout, Navbar, Footer | IMPLEMENTED | Route shell, Navbar có auth/cart state từ các nguồn khác nhau |
+| MainLayout, Navbar, Footer | IMPLEMENTED | Route shell, Navbar sử dụng auth Zustand và cart state riêng |
 | Search Modal | PARTIAL | Search ngoài, cần kiểm chứng offline và bàn phím |
 | Cart Drawer | IMPLEMENTED | Zustand trong bộ nhớ, thiếu sync với Cart page và backend |
 | Product Card | IMPLEMENTED | Dữ liệu caller, add qua Zustand, hỗ trợ hai tỉ lệ ảnh |
