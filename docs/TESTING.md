@@ -1,0 +1,26 @@
+# Kiểm thử baseline
+
+Arch Linux x86_64, kernel 6.18.66-1-lts, Node 20.20.2, npm 10.8.2, Git 2.56.1, Docker 29.10.1, Docker Compose 5.8.1, PostgreSQL 15.20 và Prisma 5.22.0.
+
+| Command hoặc lượt kiểm tra | Exit | Kết quả |
+|---|---|---|
+| `npm ci` frontend | 0 | 285 packages |
+| `npm ci` backend | 0 | 211 packages |
+| `npm run lint` frontend | 0 | tsc --noEmit |
+| `npm run build` frontend | 0 | Vite 6.4.2, 3059 modules. JS 1092 kB, gzip 322.89 kB, cảnh báo chunk >500 kB |
+| `npx --no-install prisma validate` | 0 | Schema hợp lệ |
+| `npx --no-install prisma generate` | 0 | Client 5.22.0 |
+| `docker exec gamehub-local-db psql -U gamehub -d gamehub -Atc 'show server_version; select count(*) from "Game";'` | 0 | 15.20, 5 rows trên DB local riêng dựng ở lượt chạy trước |
+| `npm run dev` backend | đang chạy | Nodemon, GraphQL localhost:4000 |
+| `npm run dev -- --host 127.0.0.1 --port 3001 --strictPort` | đang chạy | Vite, storefront và admin HTTP 200 |
+| curl POST GraphQL `{ games { id } }` và `{ games { title } }` | 0 | Mỗi request trả 5 records, không lỗi GraphQL |
+| Chrome headless DOM storefront | 0 | React render. Catalog ngoài chưa xác minh |
+| Chrome headless screenshot | 0 × 33 | 11 routes × 3 viewport. File local ở `/tmp/gamehub-v010a-screens`, tắt DNS ngoài |
+| `npm audit --json` frontend | 1 | 14 findings, 1 critical, 8 high, 4 moderate, 1 low |
+| `npm audit --json` backend | 1 | 14 findings, 1 critical, 9 high, 4 moderate |
+| `dotnet --info` | 127 | BLOCKED. Thiếu SDK, chưa chạy build WPF/WinForms |
+| Test suite tự động | — | 0 test cases, chưa thấy runner trong manifests |
+
+Ảnh Chromium dùng 1440×900, 768×1024, 390×844 ở chế độ khách. Product dùng `/product/1`, trang 404 dùng `/route-missing`. Ảnh không chứng minh checkout, auth, API bên thứ ba, contrast, focus hoặc viewport constraints. Thử Windows với từng SDK tương ứng rồi kiểm tra login, lỗi endpoint, grids, quyền kho và phiên token. Lần audit dùng DB local đã có fixture và chỉ chạy lệnh đọc.
+
+Kiểm tra foundation gồm `git diff --exit-code archive/legacy-gamehub HEAD` trước khi sửa, detached worktree khôi phục có SHA đúng và status sạch, validator skill trả 0 cho 24/24 skills, và kiểm tra liên kết cho 46 Markdown files. Không có tài khoản thật hoặc dữ liệu thanh toán dùng trong kiểm tra.

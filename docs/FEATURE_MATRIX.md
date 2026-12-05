@@ -1,0 +1,37 @@
+# Ma trận chức năng
+
+VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa xác minh runtime. PARTIAL còn thiếu tích hợp. MOCK dùng dữ liệu giả. BROKEN có lỗi xác định từ hợp đồng hoặc chạy. MISSING chưa có. BLOCKED bị giới hạn môi trường. LEGACY thuộc hợp đồng cũ.
+
+| Bề mặt | Trạng thái | Nguồn và bằng chứng |
+|---|---|---|
+| Home shell | VERIFIED | React mount trên Chrome local |
+| Home catalog | PARTIAL | RAWG, CheapShark. Fixtures deals khi lỗi. Thiếu khóa RAWG audit |
+| Shop | PARTIAL | Fetch RAWG, filter/sort, key fallback cũ |
+| Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
+| Cart page | BROKEN | Context tách khỏi Zustand của nút Add và drawer |
+| Checkout | PARTIAL | createOrder thật, quantity ép 1, số điện thoại mẫu, thanh toán chưa xác minh |
+| Auth page | MOCK | Submit tạo phiên Context từ tên nhập, tách khỏi JWT AuthModal |
+| Auth Modal | IMPLEMENTED | LOGIN/REGISTER Apollo, cập nhật Zustand |
+| Customer Portal orders | IMPLEMENTED | MY_ORDERS, chưa test sau login |
+| Customer Portal key, wishlist | MOCK | Chuỗi sinh ngẫu nhiên và danh sách fixture |
+| Admin route | VERIFIED | HTTP 200 và có ảnh local; route thiếu guard |
+| Admin Orders, Catalog, Overview, phần quản trị còn lại | MOCK | Fixture, biểu đồ và local component state, thiếu CRUD nghiệp vụ |
+| News | PARTIAL | RAWG release feed, thiếu kiểm chứng nội dung ngoài |
+| Specials | PARTIAL | CheapShark và fallback mock |
+| Not Found | IMPLEMENTED | Catch-all client, có ảnh baseline |
+| MainLayout, Navbar, Footer | IMPLEMENTED | Route shell, Navbar có auth/cart state từ các nguồn khác nhau |
+| Search Modal | PARTIAL | Search ngoài, cần kiểm chứng offline và bàn phím |
+| Cart Drawer | IMPLEMENTED | Zustand trong bộ nhớ, thiếu sync với Cart page và backend |
+| Product Card | IMPLEMENTED | Dữ liệu caller, add qua Zustand, hỗ trợ hai tỉ lệ ảnh |
+| Order Success Modal | IMPLEMENTED | UI nhận kết quả order, thiếu bằng chứng thanh toán |
+| HeroBanner, BrowseGameHub | PARTIAL | Banner và genre điều hướng dựng sẵn, ảnh ngoài |
+| ProductReviews | MOCK | Nội dung trình bày, chưa nối Review |
+| BrandLogo, LogoIcon, Button, CustomDropdown | IMPLEMENTED | UI dùng chung, chưa có test tương tác |
+| GraphQL và DB catalog | VERIFIED | DB có 5 rows, games trả 5 |
+| addGame và auth backend | IMPLEMENTED | Role guard một mutation, bcrypt/JWT, chưa test flow |
+| API cart | BROKEN | Prisma Cart.userId không unique nhưng gọi findUnique |
+| users/orders/updateOrderStatus | BROKEN | Guard thiếu trong resolver |
+| Payment verification, key inventory, refund thật | MISSING | Chưa có gateway/webhook và quyền sở hữu khóa |
+| WPF sản phẩm và kho | LEGACY / BROKEN | Operations không tồn tại trong SDL hiện hành |
+| WinForms nhân viên, sản phẩm, login | MOCK | Dữ liệu bộ nhớ và thông tin đăng nhập mẫu |
+| WPF và WinForms runtime | BLOCKED | Linux, thiếu SDK và Windows runtime |

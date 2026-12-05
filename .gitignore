@@ -1,0 +1,14 @@
+node_modules/
+dist/
+bin/
+obj/
+.vite/
+.cache/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+.DS_Store
