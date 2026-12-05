@@ -55,7 +55,7 @@ jobs:
         env:
           POSTGRES_DB: gamehub_test
           POSTGRES_USER: gamehub
-          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_PASSWORD: gamehub-ci-service-only
         ports:
           - 5432/tcp
         options: >-
@@ -63,8 +63,6 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
-    env:
-      DATABASE_URL: postgresql://gamehub@127.0.0.1:${{ job.services.postgres.ports[5432] }}/gamehub_test?schema=public
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -72,6 +70,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: backend/package-lock.json
+      - name: Configure ephemeral PostgreSQL endpoint
+        env:
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: echo "DATABASE_URL=postgresql://gamehub:gamehub-ci-service-only@127.0.0.1:${DB_PORT}/gamehub_test?schema=public" >> "$GITHUB_ENV"
       - run: npm install --global npm@10.9.11
       - run: npm ci
       - run: npm run lint
