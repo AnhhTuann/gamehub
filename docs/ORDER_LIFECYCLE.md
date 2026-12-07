@@ -12,3 +12,7 @@ Tạo đơn chỉ nhận thông tin liên hệ, quote và idempotency key. Dùng
 Idempotency key UUID theo account và createOrder, unique tại PostgreSQL. Fingerprint SHA-256 gồm quote và thông tin liên hệ đã trim. Cùng key/payload trả đơn gốc với trạng thái hiện hành, kể cả khi giỏ đã clear. Key trùng với payload khác trả CONFLICT. Key lưu cùng order suốt thời gian giữ hồ sơ, với chính sách archival cần duy trì dedupe trước khi xóa dữ liệu. Trình duyệt giữ key cho cùng lần thử trong phiên đang mở và chỉ retry theo thao tác người dùng. Sau reload, kiểm tra Portal để xác nhận đơn nếu response trước đó chưa về. Bản ghi key và stock rollback cùng đơn.
 
 Legacy SUCCESS giữ nguyên ở DB và hiện UNVERIFIED. Legacy PENDING/FAILED vẫn đọc theo hợp đồng B. PAID, FULFILLED, REFUNDED và cập nhật arbitrary status tiếp tục khóa đến khi có provider và nghiệp vụ tương ứng.
+
+## V0.2.0D
+
+Checkout mới kiểm tra owner quota và worker health. Idempotency lookup chạy trước kiểm tra quota và health. Expiry chạy tự động qua worker. [Rate policy](RATE_LIMITING.md)

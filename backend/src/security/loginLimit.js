@@ -17,7 +17,9 @@ function createLoginLimit() {
     }
     window.count += 1;
     if (window.count > (action === 'register' ? 10 : 20)) {
-      throw new AppError('TOO_MANY_REQUESTS', 'Try again later');
+      const error = new AppError('TOO_MANY_REQUESTS', 'Try again later');
+      error.retryAfter = Math.max(1, Math.ceil((window.until - now) / 1000));
+      throw error;
     }
   };
 }

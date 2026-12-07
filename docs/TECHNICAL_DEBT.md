@@ -31,3 +31,7 @@ V0.2.0B giữ DT-10 chờ C. Shared rate limit, cleanup expired sessions, email 
 ## V0.2.0C
 
 DT-03 đóng cho auth/cart runtime. DT-10 đóng bằng constraints và successful regression. Dữ liệu legacy dirty phải qua quy trình preflight. Giữ debt currency và Float migration ở V0.3.0, payment/key delivery ở V0.5.0, giới hạn API/High advisory ở V0.2.0D. Vận hành cần scheduler cho command expire.
+
+## V0.2.0D
+
+Giữ advisory inventory lock và rate counters của một API process. Load đa instance, lock-wait, tail latency và edge DoS review thuộc V0.8.0. Gỡ GraphQL Tools override khi Apollo hỗ trợ bản vá. GH-12 chờ bằng chứng rotation. [Benchmark](audits/V0.2.0D_PERFORMANCE_BASELINE.md)

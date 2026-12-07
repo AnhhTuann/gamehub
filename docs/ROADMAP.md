@@ -150,3 +150,7 @@ Thứ tự có thể điều chỉnh theo kết quả audit.
 | Acceptance criteria | SLO và đối soát duy trì trong kỳ theo dõi |
 | Testing requirements | Production smoke an toàn và theo dõi |
 | Completion gate | Phê duyệt go-live sau smoke và monitoring |
+
+## V0.2.0D
+
+Xem bằng chứng A–D trong [final verification](audits/V0.2.0_FINAL_VERIFICATION.md). V0.3.0 xử lý catalog, SKU, currency và migration giá. Production release vẫn thuộc V1.0.0.

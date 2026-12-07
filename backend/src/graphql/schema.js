@@ -74,8 +74,19 @@ const typeDefs = `#graphql
     discount: Float!
     shippingFee: Float!
     reservationExpiresAt: String
-    items: [OrderItem!]!
+    itemCount: Int!
+    items(first: Int = 50, offset: Int = 0): [OrderItem!]!
     createdAt: String!
+  }
+
+  type CatalogPage {
+    items: [Game!]!
+    nextCursor: ID
+  }
+
+  type OrderHistory {
+    items: [Order!]!
+    nextCursor: ID
   }
 
   type Query {
@@ -85,7 +96,8 @@ const typeDefs = `#graphql
     sessionExpiresAt: String
     canViewAdmin: Boolean!
 
-    games: [Game!]!
+    games(first: Int = 20, after: ID): [Game!]!
+    catalogPage(first: Int = 20, after: ID, search: String): CatalogPage!
     game(id: ID!): Game
     gameByRawgId(rawgId: Int!): Game
 
@@ -93,7 +105,8 @@ const typeDefs = `#graphql
     myCart: Cart
 
     orders: [Order!]!
-    myOrders: [Order!]!
+    myOrders(first: Int = 20, after: ID): [Order!]!
+    orderHistory(first: Int = 20, after: ID): OrderHistory!
     order(id: ID!): Order
   }
 

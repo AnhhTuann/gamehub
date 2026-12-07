@@ -39,3 +39,22 @@ MITIGATED là biện pháp tạm thời đã kiểm thử. VERIFIED ghi nhận k
 | GH-05 | VERIFIED | Quantity, idempotency, rollback, 20 buyers và release đồng thời |
 | GH-09 | MITIGATED | Bỏ key giả và thao tác tạo key giả trên web. Kho và cấp key vẫn OPEN |
 | GH-13 | VERIFIED | Contact input thật, quantity từ giỏ, không nhận thông tin thẻ |
+
+## Consolidated V0.2.0D
+
+| ID | Severity gốc | Nguyên nhân và module | Control và regression | Residual risk | Trạng thái | Blocker và đích |
+|---|---|---|---|---|---|---|
+| GH-01 | Critical | Global account/order GraphQL | Owner predicates, role registry và tests hai tài khoản | Future admin policy | VERIFIED | Không trong scope, V0.6.0 |
+| GH-02 | Critical | Ghi order status arbitrary | Chỉ owner cancel và worker expire. updateOrderStatus khóa, HTTP denied | Paid/fulfilled transitions | MITIGATED | Khóa cho đến V0.5/0.6 |
+| GH-03 | Critical | Secret fallback JWT | Secret bắt buộc, opaque cookie, legacy bearer rejected | Rotation bảo vệ bí mật vận hành | VERIFIED | Gate staging |
+| GH-04 | Critical | Client price và fake SUCCESS | Quote và snapshot giá DB, legacy UNVERIFIED qua integration | Currency và payment verification | VERIFIED | V0.3/0.5 |
+| GH-05 | High | Cart/stock, số lượng, replay | Unique, quota, transaction locks, 20 buyers, retry và rollback | Distributed reservation abuse | VERIFIED | Theo dõi V0.8 |
+| GH-06 | High | Game.addedBy public PII | Field null với alias/fragments, không mở PII public | Future provenance | VERIFIED | Khi có nhu cầu catalog |
+| GH-07 | High | JWT dài hạn và quyền stale | Opaque session hiện hành, role/disabled trigger, cleanup và test revoked | MFA, provider reset, compromised browser | VERIFIED | Phạm vi auth rollout |
+| GH-08 | High | Apollo transitive GraphQL Tools | Utils 12.0.2, 0 audit findings và full HTTP/browser tests | Gỡ override khi upstream hỗ trợ | VERIFIED | Không, dependency review định kỳ |
+| GH-09 | High | Fake key UI và chưa có key inventory | Fake key bỏ khỏi runtime. Portal báo chưa khả dụng, payment đủ phạm vi bị khóa | Key inventory và fulfillment | MITIGATED | V0.5.0 |
+| GH-10 | Medium | Thiếu CORS và API budgets | Origin, HTTP caps, depth/cost, rates, proxy tests | Distributed DoS, chỉ single API process | VERIFIED | Proxy staging, V0.8 |
+| GH-11 | Medium | Client storage và error disclosure | Cookie, no-store, safe codes, request-ID logs. Real E2E và redaction tests | Host telemetry và external metadata | VERIFIED | Staging theo checklist |
+| GH-12 | Medium | Credentials trong lịch sử git | Environment riêng, signature scan thay đổi | Chưa có bằng chứng xoay credential từng dùng | OPEN | Gate triển khai nếu từng dùng credential thật |
+| GH-13 | Medium | Quantity/phone placeholder | Quantity từ server, validate contact, bỏ fake card form. Live tests | Luồng thu tiền chờ provider | VERIFIED | V0.5.0 |
+| GH-14 | Informational | Warehouse legacy policy | Self-only, global operations khóa, build Windows | GUI và contract kho thật | MITIGATED | V0.7.0 |

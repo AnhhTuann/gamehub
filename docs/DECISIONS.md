@@ -20,3 +20,7 @@
 ## V0.2.0C
 
 Giỏ yêu cầu tài khoản. Dataset trùng hoặc mất owner bị chặn migration. Game.id xác nhận product. Giá lấy từ DB và tính minor units, giữ số Float lịch sử cho đến migration currency. Pending order giữ hàng 15 phút qua Order và OrderItem. Hủy và expire dùng cùng transaction lock. Idempotency key lưu cùng đơn, phục vụ phát lại sau mất response. [Lifecycle](ORDER_LIFECYCLE.md)
+
+## V0.2.0D
+
+Chọn rate limiting trong một process. Giữ inventory advisory lock, quota theo owner lock. Worker dùng heartbeat cùng host và index expiresAt hiện có. GraphQL Tools pin 12.0.2 trên Node 22.23.5.

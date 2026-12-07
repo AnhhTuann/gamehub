@@ -17,23 +17,24 @@ function restricted(_, __, context) {
   throw new AppError('FORBIDDEN', 'Operation is temporarily unavailable');
 }
 
-function createResolvers(prisma, sessions, limit) {
+function createResolvers(prisma, sessions, limit, checkoutReady) {
   const auth = createAuthService(prisma, sessions, limit);
   const catalog = createCatalog(prisma);
   const account = createAccount(prisma);
   const carts = createCartService(prisma);
-  const orders = createOrderService(prisma);
+  const orders = createOrderService(prisma, checkoutReady);
   const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
 
   return {
     Game: {
-      genre: (game) =>
-        game.genre ?? (game.genreId ? catalog.genre(game.genreId) : null),
+      genre: (game) => game.genre ?? null,
       purchasePrice: (game) => priceMinor(game.price) / 100,
       addedBy: () => null,
     },
     Order: {
       status: publicOrderStatus,
+      itemCount: (order) => order._count?.items ?? order.items.length,
+      items: (order, args) => account.lines(order, args),
       reservationExpiresAt: (order) =>
         order.reservationExpiresAt?.toISOString(),
     },
@@ -44,13 +45,17 @@ function createResolvers(prisma, sessions, limit) {
       sessionExpiresAt: (_, __, { session }) =>
         session?.expiresAt.toISOString() ?? null,
       canViewAdmin: (_, __, { user }) => can(user, 'admin.view'),
-      games: () => catalog.list(),
+      games: async (_, args) => (await catalog.page(args)).items,
+      catalogPage: (_, args) => catalog.page(args),
       game: (_, { id }) => catalog.byId(id),
       gameByRawgId: (_, { rawgId }) => catalog.byRawgId(rawgId),
       myCart: (_, __, context) =>
         carts.current(commerceSession(context, 'cart.read.self')),
-      myOrders: (_, __, { user }) =>
-        account.orders(authorize(user, 'order.read.self').id),
+      myOrders: async (_, args, { user }) =>
+        (await account.orders(authorize(user, 'order.read.self').id, args))
+          .items,
+      orderHistory: (_, args, { user }) =>
+        account.orders(authorize(user, 'order.read.self').id, args),
       user: (_, { id }, { user }) => {
         const owner = authorize(user, 'account.read.self');
         return owner.id === uuid(id) ? owner : null;
@@ -99,10 +104,22 @@ function createResolvers(prisma, sessions, limit) {
         ),
       clearCart: (_, __, context) =>
         carts.clear(commerceSession(context, 'cart.write.self')),
-      createOrder: (_, args, context) =>
-        orders.create(commerceSession(context, 'order.create.self'), args),
-      cancelOrder: (_, { id }, context) =>
-        orders.cancel(commerceSession(context, 'order.cancel.self'), id),
+      createOrder: async (_, args, context) => {
+        const result = await orders.create(
+          commerceSession(context, 'order.create.self'),
+          args,
+        );
+        context.audit('order.checkout_accepted');
+        return result;
+      },
+      cancelOrder: async (_, { id }, context) => {
+        const result = await orders.cancel(
+          commerceSession(context, 'order.cancel.self'),
+          id,
+        );
+        context.audit('order.cancel_accepted');
+        return result;
+      },
       updateOrderStatus: restricted,
       addGame: restricted,
     },

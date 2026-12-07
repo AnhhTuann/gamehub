@@ -209,3 +209,89 @@ test('a delayed real cart response cannot cross a browser account change', async
     await independent.close();
   }
 });
+
+test('mobile checkout releases expired stock through the background worker and rejects a disabled session', async ({
+  page,
+}) => {
+  const { createRequire } = await import('node:module');
+  const { spawn } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const target = new URL(process.env.DATABASE_URL ?? '');
+  expect(['127.0.0.1', 'localhost']).toContain(target.hostname);
+  expect(target.pathname).toBe('/gamehub_test');
+  const backendRequire = createRequire(
+    new URL('../../backend/package.json', import.meta.url),
+  );
+  const { PrismaClient } = backendRequire('@prisma/client');
+  const db = new PrismaClient();
+  let worker: ReturnType<typeof spawn> | undefined;
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/portal');
+    await expect(page).toHaveURL(/\/auth$/);
+    await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+    await page
+      .getByRole('textbox', { name: 'Display name' })
+      .fill('Mobile expiry buyer');
+    const email = `browser-expire-${randomUUID()}@example.invalid`;
+    await page.getByRole('textbox', { name: 'Email Address' }).fill(email);
+    await page.getByLabel('Password').fill(randomUUID());
+    await page.getByRole('button', { name: 'JOIN GAME' }).click();
+    await expect(page.getByText('NO ORDERS FOUND')).toBeVisible();
+
+    const original = await catalogStock(page);
+    await addCatalogGame(page);
+    await page.goto('/checkout');
+    await page.getByRole('textbox', { name: 'Phone' }).fill('+84 912 345 678');
+    await page.getByRole('button', { name: 'Create order' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Order created' }),
+    ).toBeVisible();
+    expect(await catalogStock(page)).toBe(original - 1);
+    const owner = await db.user.findUniqueOrThrow({ where: { email } });
+    const updated = await db.order.updateMany({
+      where: { userId: owner.id, status: 'PENDING_PAYMENT' },
+      data: { reservationExpiresAt: new Date(0) },
+    });
+    expect(updated.count).toBe(1);
+    worker = spawn(
+      process.execPath,
+      [
+        fileURLToPath(
+          new URL('../../backend/src/services/jobs.js', import.meta.url),
+        ),
+        'watch',
+      ],
+      {
+        env: { ...process.env, GAMEHUB_HEARTBEAT_FILE: '' },
+        stdio: 'ignore',
+      },
+    );
+
+    await expect.poll(() => catalogStock(page)).toBe(original);
+    await page.getByRole('link', { name: 'View your orders' }).click();
+    await expect(
+      page.getByText('PAYMENT_EXPIRED', { exact: true }),
+    ).toBeVisible();
+    expect(await catalogStock(page)).toBe(original);
+
+    await db.user.update({
+      where: { id: owner.id },
+      data: { isActive: false },
+    });
+    await page.reload();
+    await expect(page).toHaveURL(/\/auth$/);
+    await expect(
+      page.getByText('PAYMENT_EXPIRED', { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    if (worker && worker.exitCode === null && worker.signalCode === null) {
+      const exited = new Promise<void>((resolve) =>
+        worker?.once('exit', () => resolve()),
+      );
+      worker.kill('SIGTERM');
+      await exited;
+    }
+    await db.$disconnect();
+  }
+});

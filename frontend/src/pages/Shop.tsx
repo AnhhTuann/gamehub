@@ -3,7 +3,8 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Search } from 'lucide-react';
 import { Game } from '../types';
-import { useSellingCatalog } from '../components/common/PurchaseButton';
+import { useQuery } from '@apollo/client';
+import { SELLING_CATALOG } from '../graphql/queries';
 import { ProductCard } from '../components/common/ProductCard';
 import { CustomDropdown } from '../components/common/CustomDropdown';
 
@@ -32,7 +33,6 @@ const SORT_OPTIONS = [
 
 export const Shop = () => {
   const location = useLocation();
-  const { data: catalog, error: catalogError } = useSellingCatalog();
   const [searchParams] = useSearchParams();
 
   // Selected filters from RAWG API ids
@@ -55,6 +55,13 @@ export const Shop = () => {
 
   // Deriving debouncedSearch from the URL search query parameter (debounced at Navbar level)
   const debouncedSearch = searchParams.get('search') || '';
+
+  const [catalogPage, setCatalogPage] = useState<{ search: string; after?: string }>({ search: '' });
+  const search = debouncedSearch.slice(0, 120);
+  const after = catalogPage.search === search ? catalogPage.after : undefined;
+  const { data: catalog, error: catalogError, loading: catalogLoading } = useQuery<{
+    catalogPage: { items: Game[]; nextCursor: string | null };
+  }>(SELLING_CATALOG, { variables: { search, after } });
 
   const fetchGames = async (page: number) => {
     setIsLoading(true);
@@ -131,11 +138,15 @@ export const Shop = () => {
         </p>
       </div>
 
-      {catalog?.games.length ? <section className="mb-10">
+      {catalog?.catalogPage.items.length ? <section className="mb-10">
         <h2 className="font-pixel text-gamehub-purple mb-5">GameHub store</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {catalog.games.filter(game => game.title.toLowerCase().includes(debouncedSearch.toLowerCase()))
-            .map(game => <ProductCard key={game.id} product={game} />)}
+          {catalog.catalogPage.items.map(game => <ProductCard key={game.id} product={game} selling />)}
+        </div>
+        <div className="flex gap-5 mt-4">
+          {after && <button disabled={catalogLoading} onClick={() => setCatalogPage({ search })}>First catalog page</button>}
+          {catalog.catalogPage.nextCursor && <button disabled={catalogLoading}
+            onClick={() => setCatalogPage({ search, after: catalog.catalogPage.nextCursor ?? undefined })}>Next catalog page</button>}
         </div>
       </section> : catalogError && <p className="text-gamehub-muted mb-6">GameHub catalog unavailable.</p>}
 

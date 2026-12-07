@@ -33,3 +33,7 @@
 - Đồng bộ Zustand với giỏ PostgreSQL và catalog định danh qua Game.id.
 - Thêm checkout theo quote server, PENDING_PAYMENT, idempotency và release tồn kho khi hủy hoặc hết hạn.
 - Portal hiển thị order thật và tình trạng reservation. Payment và key delivery chờ milestone tương ứng.
+
+## V0.2.0D
+
+Vá GraphQL Tools trên Node 22.23.5, nâng audit gate lên High, thêm request limits, cursor pagination, rate limiting, quota, worker heartbeat và session cleanup.

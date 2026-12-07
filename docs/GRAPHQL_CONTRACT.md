@@ -28,3 +28,7 @@ V0.2.0A ở trên là baseline lịch sử. `AuthPayload.token` chuyển nullabl
 ## Bổ sung V0.2.0C
 
 `addToCart` nhận Game.id và quantity. `createOrder` nhận quote, idempotency key và liên hệ. Thêm `updateCartQuantity`, `clearCart`, `cancelOrder`, Cart.quote, CartItem.unitPrice/lineTotal, Order.reservationExpiresAt và Game.purchasePrice. Giữ Game.price cho caller catalog legacy. [Commerce operation matrix và desktop impact](GRAPHQL_COMMERCE.md)
+
+## V0.2.0D
+
+Thêm catalogPage/orderHistory và Order.itemCount. games/myOrders giữ kiểu list, thêm first/after. Order.items có first/offset. Storefront và Portal dùng nextCursor. [API limits](API_SECURITY.md)

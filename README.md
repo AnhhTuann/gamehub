@@ -28,3 +28,7 @@ V0.2.0B dùng phiên browser thật và role policy phía server. Xem [Authentic
 ## V0.2.0C
 
 Đăng nhập để dùng giỏ PostgreSQL. Checkout tạo đơn PENDING_PAYMENT và giữ hàng 15 phút. Portal xem và hủy đơn. Xem [giỏ hàng](docs/CART.md), [vòng đời đơn](docs/ORDER_LIFECYCLE.md) và [preflight trước migration](docs/COMMERCE_MIGRATION_PREFLIGHT.md).
+
+## V0.2.0D
+
+API giới hạn HTTP và GraphQL, có phân trang và rate budget. Checkout có quota theo tài khoản. Worker giải phóng reservation và dọn phiên. [API security](docs/API_SECURITY.md) · [Final verification](docs/audits/V0.2.0_FINAL_VERIFICATION.md)

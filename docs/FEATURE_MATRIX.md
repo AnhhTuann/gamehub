@@ -73,3 +73,7 @@ Browser đăng ký/login/logout dùng API thật. Customer Portal và Checkout y
 | Admin, kho desktop | Boundary legacy và block giữ nguyên |
 
 [Regression evidence](audits/V0.2.0C_COMMERCE_INTEGRITY.md)
+
+## V0.2.0D
+
+HTTP/GraphQL limits, single-instance rate, reservation quotas, expiry worker và session cleanup đã xác minh. Desktop Release builds giữ boundary hiện hành. GUI runtime còn BLOCKED. [Final verification](audits/V0.2.0_FINAL_VERIFICATION.md)

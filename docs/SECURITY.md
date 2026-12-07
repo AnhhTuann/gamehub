@@ -37,3 +37,7 @@ Apollo Server 5 và Express 5 đã thay các phiên bản tại baseline. Audit 
 V0.2.0B dùng opaque cookie session, kiểm tra role hiện hành, CSRF origin và kiểm thử data isolation. Giao dịch vẫn khóa tới C. [Security tracking](SECURITY_TRACKING.md)
 
 V0.2.0C bảo vệ cart và order bằng owner binding, quote server, idempotency và conditional stock update. Giữ lịch sử SUCCESS dưới dạng UNVERIFIED. Checkout và Portal dùng kết quả API thật, với payment và key delivery hiện chưa khả dụng. [Bằng chứng](audits/V0.2.0C_COMMERCE_INTEGRITY.md)
+
+## V0.2.0D
+
+Advisory GHSA-c4qx-w738-7hr3 đã vá. API thêm resource budgets, Origin checks và worker readiness. [Threat model](THREAT_MODEL.md) · [Ma trận GH-01 đến GH-14](SECURITY_TRACKING.md)

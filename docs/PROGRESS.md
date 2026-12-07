@@ -9,3 +9,7 @@ V0.2.0 gồm pha A về kiến trúc/dependency, B về RBAC, C về toàn vẹn
 V0.2.0B triển khai cookie session, RBAC, kiểm tra ownership và auth web. [Gate và bằng chứng](milestones/V0.2.0.md).
 
 V0.2.0C triển khai migration, giỏ PostgreSQL, checkout giữ hàng và Portal order thật. [Tiến độ và bằng chứng](audits/V0.2.0C_COMMERCE_INTEGRITY.md)
+
+## V0.2.0D
+
+V0.2.0D có evidence local và release gate theo SHA CI. [Final verification](audits/V0.2.0_FINAL_VERIFICATION.md)

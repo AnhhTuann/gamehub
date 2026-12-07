@@ -1,40 +1,19 @@
-import { useQuery } from '@apollo/client';
 import { Link, useLocation } from 'react-router-dom';
-import { SELLING_CATALOG } from '../../graphql/queries';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
 import type { Game } from '../../types';
 
-export function useSellingCatalog() {
-  return useQuery<{ games: Game[] }>(SELLING_CATALOG);
-}
-
 export function PurchaseButton({
-  product,
+  listing,
   className,
 }: {
-  product: Game;
+  listing: Game;
   className: string;
 }) {
-  const { data, loading, error } = useSellingCatalog();
   const status = useAuthStore((state) => state.status);
-  const { busy, addToCart } = useCartStore();
+  const busy = useCartStore(state => state.busy);
+  const addToCart = useCartStore(state => state.addToCart);
   const location = useLocation();
-  const listing = data?.games.find(
-    (game) =>
-      game.id === product.id ||
-      (product.rawgId > 0 && game.rawgId === product.rawgId),
-  );
-  if (!listing)
-    return (
-      <span className="text-gamehub-muted text-xs">
-        {loading
-          ? 'Checking availability…'
-          : error
-            ? 'Catalog unavailable'
-            : 'Not available for purchase'}
-      </span>
-    );
   if (!listing.stockQuantity)
     return <span className="text-gamehub-danger text-xs">Out of stock</span>;
   if (status === 'INITIALIZING' || status === 'REFRESHING')

@@ -7,3 +7,7 @@ API local ở `POST /graphql`. Query catalog public. Các operation private cầ
 V0.2.0B cấp browser cookie qua login/register, `logout` và `logoutAll` thu hồi phiên. `user(id)` và `order(id)` chỉ trả bản ghi của owner. [RBAC](RBAC.md)
 
 V0.2.0C mở giỏ self và create/cancel order. Commerce cần cookie session, Origin và header `X-GameHub-Account` khớp tài khoản. Quote và key UUID là bắt buộc khi tạo đơn. [Ma trận API](GRAPHQL_COMMERCE.md)
+
+## V0.2.0D
+
+GraphQL dùng JSON POST. catalogPage và orderHistory có cursor. /health/commerce kiểm tra PostgreSQL và worker heartbeat. [Api limits và mã lỗi](API_SECURITY.md)

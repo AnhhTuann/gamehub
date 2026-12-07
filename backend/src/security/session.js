@@ -1,5 +1,6 @@
 const { createHmac, randomBytes } = require('node:crypto');
 const { AppError } = require('../shared/errors');
+const { transaction } = require('../database/transaction');
 const { roles } = require('./policy');
 
 const lifetime = 8 * 60 * 60 * 1000;
@@ -37,7 +38,7 @@ function createSessions(prisma, secret, secure) {
     async issue(user, context) {
       const token = randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + lifetime);
-      await prisma.$transaction(async (tx) => {
+      await transaction(prisma, async (tx) => {
         const [current] =
           await tx.$queryRaw`SELECT "role", "isActive" FROM "User" WHERE "id" = ${user.id} FOR SHARE`;
         if (!current?.isActive || current.role !== user.role) {
@@ -65,15 +66,17 @@ function createSessions(prisma, secret, secure) {
 
     async revoke(context, all = false) {
       if (context.session) {
-        await prisma.authSession.updateMany({
-          where: {
-            ...(all
-              ? { userId: context.session.userId }
-              : { digest: context.session.digest }),
-            revokedAt: null,
-          },
-          data: { revokedAt: new Date() },
-        });
+        await transaction(prisma, (tx) =>
+          tx.authSession.updateMany({
+            where: {
+              ...(all
+                ? { userId: context.session.userId }
+                : { digest: context.session.digest }),
+              revokedAt: null,
+            },
+            data: { revokedAt: new Date() },
+          }),
+        );
       }
       context.res.clearCookie(name, options);
       context.audit(all ? 'session.revoked_all' : 'session.logout');

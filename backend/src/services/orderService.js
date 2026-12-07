@@ -10,9 +10,15 @@ const {
 const { getCart, summarize } = require('./cartService');
 
 const orderInclude = {
-  items: { include: { game: true }, orderBy: { gameId: 'asc' } },
+  items: {
+    include: { game: { include: { genre: true } } },
+    orderBy: [{ gameId: 'asc' }, { id: 'asc' }],
+  },
 };
 const pending = 'PENDING_PAYMENT';
+const expireBatchSize = 25;
+const maxPendingOrders = 3;
+const maxReservedUnits = 50;
 
 async function lockInventory(tx) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(42107, 1)`;
@@ -28,7 +34,7 @@ async function release(tx, order, status) {
   }
 }
 
-function createOrderService(prisma) {
+function createOrderService(prisma, checkoutReady = async () => true) {
   return {
     async create(
       session,
@@ -69,7 +75,28 @@ function createOrderService(prisma) {
             );
           return existing;
         }
+        if (!(await checkoutReady()))
+          throw new AppError(
+            'COMMERCE_UNAVAILABLE',
+            'Checkout is temporarily unavailable',
+          );
         await lockInventory(tx);
+        const reservations = await tx.order.findMany({
+          where: {
+            userId,
+            status: pending,
+            reservationExpiresAt: { not: null },
+          },
+          take: maxPendingOrders,
+          select: {
+            items: { take: maxReservedUnits, select: { quantity: true } },
+          },
+        });
+        if (reservations.length >= maxPendingOrders)
+          throw new AppError(
+            'RESERVATION_LIMIT',
+            'Cancel an existing reservation or wait for expiration',
+          );
         const cart = summarize(await getCart(tx, userId));
         if (!cart.items.length)
           throw new AppError('BAD_USER_INPUT', 'Cart is empty');
@@ -78,11 +105,23 @@ function createOrderService(prisma) {
             'PRICE_CHANGED',
             'Cart changed. Review the current quantities and prices.',
           );
-        if (
-          cart.items.reduce((total, item) => total + item.quantity, 0) >
-          maxCartQuantity
-        )
+        const quantity = cart.items.reduce(
+          (total, item) => total + item.quantity,
+          0,
+        );
+        if (quantity > maxCartQuantity)
           throw new AppError('BAD_USER_INPUT', 'Cart allows at most 50 units');
+
+        const reserved = reservations.reduce(
+          (total, order) =>
+            total + order.items.reduce((sum, item) => sum + item.quantity, 0),
+          0,
+        );
+        if (reserved + quantity > maxReservedUnits)
+          throw new AppError(
+            'RESERVATION_LIMIT',
+            'Cancel an existing reservation or wait for expiration',
+          );
         for (const item of cart.items) {
           assertQuantity(item.quantity);
           const result = await tx.game.updateMany({
@@ -165,7 +204,7 @@ function createOrderService(prisma) {
         const due = await tx.order.findMany({
           where: { status: pending, reservationExpiresAt: { lte: new Date() } },
           orderBy: { reservationExpiresAt: 'asc' },
-          take: 25,
+          take: expireBatchSize,
           include: { items: true },
         });
         for (const order of due) await release(tx, order, 'PAYMENT_EXPIRED');
@@ -186,4 +225,4 @@ function publicOrderStatus(order) {
     : 'UNVERIFIED';
 }
 
-module.exports = { createOrderService, publicOrderStatus };
+module.exports = { createOrderService, expireBatchSize, publicOrderStatus };

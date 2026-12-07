@@ -9,12 +9,14 @@ import { commerceError, type OrderSummary } from '../store/useCartStore';
 
 interface PortalOrder extends OrderSummary {
   createdAt: string;
+  itemCount: number;
   items: { id: string; quantity: number; price: number; game: { title: string; image?: string } }[];
 }
 
 export const CustomerPortal = () => {
   const [activeTab, setActiveTab] = useState('Order History & Tracking');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [after, setAfter] = useState<string>();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -30,8 +32,9 @@ export const CustomerPortal = () => {
 
   const accountId = useAuthStore(state => state.user?.id);
   const context = { headers: { 'X-GameHub-Account': accountId }, queryDeduplication: false };
-  const { data, loading, error, refetch } = useQuery<{ myOrders: PortalOrder[] }>(MY_ORDERS, {
+  const { data, loading, error, refetch } = useQuery<{ orderHistory: { items: PortalOrder[]; nextCursor: string | null } }>(MY_ORDERS, {
     fetchPolicy: 'no-cache',
+    variables: { after },
     context,
     onError: error => {
       if (useAuthStore.getState().user?.id === accountId && isUnauthenticated(error)) expireSession();
@@ -39,7 +42,8 @@ export const CustomerPortal = () => {
   });
   const [cancel, { loading: cancelling }] = useMutation(CANCEL_ORDER);
   const [cancelError, setCancelError] = useState<string>();
-  const orders = data?.myOrders ?? [];
+  const orders = data?.orderHistory.items ?? [];
+  const nextCursor = data?.orderHistory.nextCursor;
 
   async function cancelOrder(id: string) {
     setCancelError(undefined);
@@ -60,7 +64,9 @@ export const CustomerPortal = () => {
         ? 'You don’t have access to these orders.'
         : 'Unable to load your orders.'}
     </p>;
-    if (orders.length === 0) return <div className="text-white text-center py-20 font-pixel text-[#6272a4]">NO ORDERS FOUND</div>;
+    if (orders.length === 0) return <div className="text-white text-center py-20 font-pixel text-[#6272a4]">NO ORDERS FOUND
+      {after && <button className="block mx-auto mt-4" onClick={() => setAfter(undefined)}>First orders page</button>}
+    </div>;
 
     return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-500">
@@ -70,6 +76,10 @@ export const CustomerPortal = () => {
         </h2>
       </div>
 
+      <div className="flex gap-5">
+        {after && <button onClick={() => setAfter(undefined)}>First orders page</button>}
+        {nextCursor && <button onClick={() => setAfter(nextCursor)}>Next orders page</button>}
+      </div>
       {cancelError && <p role="alert">{cancelError}</p>}
       {orders.map((order) => (
       <div key={order.id} className="bg-zinc-900 border border-zinc-800 rounded-none overflow-hidden hover:border-zinc-700 transition-colors duration-300">
@@ -99,6 +109,7 @@ export const CustomerPortal = () => {
         {/* Product details and reservation status */}
         <div className="p-6 md:p-8 flex flex-col xl:flex-row gap-8 xl:gap-12 relative bg-zinc-900/10">
           <div className="flex-1 flex flex-col gap-6">
+            {order.itemCount > order.items.length && <p>Showing {order.items.length} of {order.itemCount} legacy order lines.</p>}
             {order.items.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row gap-6">
                 <div className="w-24 sm:w-32 shrink-0 aspect-video bg-zinc-800 border border-zinc-800 block overflow-hidden group">

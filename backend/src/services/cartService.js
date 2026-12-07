@@ -10,7 +10,10 @@ const {
 } = require('./commerce');
 
 const include = {
-  items: { include: { game: true }, orderBy: { gameId: 'asc' } },
+  items: {
+    include: { game: { include: { genre: true } } },
+    orderBy: { gameId: 'asc' },
+  },
 };
 
 function summarize(cart) {

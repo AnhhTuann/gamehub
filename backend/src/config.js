@@ -1,4 +1,4 @@
-const { resolve } = require('node:path');
+const { isAbsolute, resolve } = require('node:path');
 require('dotenv').config({ path: resolve(__dirname, '../.env') });
 
 class ConfigError extends Error {
@@ -34,6 +34,12 @@ function readConfig(env = process.env) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new ConfigError('PORT must be an integer from 1 to 65535');
   }
+  if (
+    env.NODE_ENV &&
+    !['development', 'test', 'staging', 'production'].includes(env.NODE_ENV)
+  )
+    throw new ConfigError('Unsupported NODE_ENV');
+  const production = ['production', 'staging'].includes(env.NODE_ENV);
   const origins = (
     env.DEV_ORIGINS ?? 'http://127.0.0.1:3001,http://localhost:3001'
   )
@@ -45,14 +51,35 @@ function readConfig(env = process.env) {
     if (
       !url ||
       !['http:', 'https:'].includes(url.protocol) ||
-      url.origin !== origin
+      url.origin !== origin ||
+      (production && url.protocol !== 'https:')
     ) {
       throw new ConfigError(
         'DEV_ORIGINS must contain comma-separated HTTP origins',
       );
     }
   }
-  return { jwtSecret, port, origins };
+  const heartbeatFile = env.GAMEHUB_HEARTBEAT_FILE;
+  if (
+    production &&
+    (!origins.length || !heartbeatFile || !isAbsolute(heartbeatFile))
+  )
+    throw new ConfigError(
+      'Staging and production require HTTPS origins and an absolute GAMEHUB_HEARTBEAT_FILE',
+    );
+  if (
+    env.TRUST_LOOPBACK_PROXY != null &&
+    !['0', '1'].includes(env.TRUST_LOOPBACK_PROXY)
+  )
+    throw new ConfigError('TRUST_LOOPBACK_PROXY must be 0 or 1');
+  return {
+    jwtSecret,
+    port,
+    origins,
+    production,
+    heartbeatFile,
+    trustLoopbackProxy: env.TRUST_LOOPBACK_PROXY === '1',
+  };
 }
 
 module.exports = { getJwtSecret, readConfig };

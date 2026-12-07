@@ -9,3 +9,7 @@ V0.2.0A dùng chung một Prisma client trong API process. Khi thêm resolver, c
 V0.2.0B yêu cầu kiểm tra policy và ownership server-side, cùng test session revoke bằng PostgreSQL thật. Xem [RBAC](docs/RBAC.md) và [Migration runbook](docs/AUTH_SESSION_MIGRATION.md).
 
 V0.2.0C yêu cầu preflight, backup/restore và PostgreSQL riêng để kiểm thử cart/order. Giữ dữ liệu legacy nếu preflight bị BLOCKED. Dùng quote giá server, idempotency và release tồn kho trong transaction. Xem [runbook](docs/COMMERCE_MIGRATION_ROLLBACK.md) và [ma trận GraphQL](docs/GRAPHQL_COMMERCE.md).
+
+## V0.2.0D
+
+Giữ API loopback, GraphQL budget, quota trong transaction và heartbeat cho checkout staging/production. Chạy benchmark và security regression trên PostgreSQL riêng. [Gate](docs/SECURITY_RELEASE_GATE.md)

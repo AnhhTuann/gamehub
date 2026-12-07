@@ -1,6 +1,7 @@
 const { createHash } = require('node:crypto');
 const { Prisma } = require('@prisma/client');
 const { AppError } = require('../shared/errors');
+const { transaction } = require('../database/transaction');
 
 const maxLineQuantity = 10;
 const maxCartQuantity = 50;
@@ -24,22 +25,6 @@ function priceMinor(price) {
     .times(100)
     .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
     .toNumber();
-}
-
-async function transaction(prisma, work) {
-  try {
-    return await prisma.$transaction(work, { timeout: 10000 });
-  } catch (error) {
-    if (
-      ['P2034', 'P2028'].includes(error.code) ||
-      (error.code === 'P2010' && ['40P01', '40001'].includes(error.meta?.code))
-    )
-      throw new AppError(
-        'CONFLICT',
-        'Concurrent change. Try the same request again.',
-      );
-    throw error;
-  }
 }
 
 async function lockOwner(tx, session) {

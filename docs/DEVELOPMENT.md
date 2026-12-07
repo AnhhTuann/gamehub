@@ -60,3 +60,7 @@ Phục hồi vào database mới, đối chiếu dữ liệu trước khi đổi
 Sau khi chạy dev, gọi `GET /health/live` để kiểm tra HTTP và `GET /health/ready` để kiểm tra DB. Readiness trả 503 nếu kết nối thất bại hoặc truy vấn health vượt một giây. Khi chẩn đoán, đối chiếu header `X-Request-Id` với log `graphql.errors` hoặc `http.error`. SIGINT/SIGTERM drain HTTP rồi disconnect Prisma. Checkout và admin GraphQL tạm khóa theo [contract inventory](GRAPHQL_CONTRACT.md).
 
 Từ V0.2.0B `db:init` dùng `prisma migrate deploy`. Database đã có từ db push cần đánh giá drift và baseline resolution theo [migration runbook](AUTH_SESSION_MIGRATION.md).
+
+## V0.2.0D
+
+Worker local dùng npm --prefix backend run jobs:watch cùng DB đã init. Đặt GAMEHUB_HEARTBEAT_FILE là đường dẫn tuyệt đối dùng chung với API nếu cần kiểm tra commerce health. [Runbook worker](BACKGROUND_JOBS.md)

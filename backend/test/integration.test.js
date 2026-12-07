@@ -18,6 +18,7 @@ if (
 const prisma = new PrismaClient();
 let server;
 let commerceApi;
+let hardeningApi;
 let userId;
 let ownerCookie;
 
@@ -29,12 +30,14 @@ before(async () => {
   };
   server = await startServer(config);
   commerceApi = await startServer(config);
+  hardeningApi = await startServer(config);
 });
 
 after(async () => {
   try {
     if (server) await server.stop();
     if (commerceApi) await commerceApi.stop();
+    if (hardeningApi) await hardeningApi.stop();
     if (userId) {
       await prisma.cart.deleteMany({ where: { userId } });
       await prisma.user.delete({ where: { id: userId } });
@@ -610,7 +613,7 @@ function cleanupBuyers(t, ids) {
   });
 }
 
-async function buyer(ids) {
+async function buyer(ids, api = commerceApi) {
   const result = await request(
     registerOperation,
     {
@@ -619,12 +622,12 @@ async function buyer(ids) {
     },
     undefined,
     {},
-    commerceApi.url,
+    api.url,
   );
   assert.equal(result.body.errors, undefined);
   const { id } = result.body.data.register.user;
   ids.push(id);
-  return { id, cookie: result.cookie, url: commerceApi.url };
+  return { id, cookie: result.cookie, url: api.url };
 }
 
 function checkoutArgs(cart, key = randomUUID()) {
@@ -1026,5 +1029,351 @@ test('PostgreSQL deadlock returns a controlled conflict and rolls back the losin
   assert.deepEqual(
     stocks.map((game) => game.stockQuantity),
     [5, 6],
+  );
+});
+
+test('catalog and owner orders paginate without exposing a foreign order cursor', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const own = await buyer(ids, hardeningApi);
+  const other = await buyer(ids, hardeningApi);
+  const data = {
+    customerName: 'Synthetic',
+    customerPhone: 'fixture',
+    totalAmount: 0,
+  };
+  const orderA = await prisma.order.create({
+    data: { ...data, userId: own.id },
+  });
+  const orderB = await prisma.order.create({
+    data: { ...data, userId: own.id },
+  });
+  const foreign = await prisma.order.create({
+    data: { ...data, userId: other.id },
+  });
+  const page =
+    'query($after:ID){orderHistory(first:1,after:$after){nextCursor items{id}}}';
+  const first = (await commerce(own, page)).data.orderHistory;
+  assert.ok(first.nextCursor);
+  const last = (await commerce(own, page, { after: first.nextCursor })).data
+    .orderHistory;
+  assert.equal(last.nextCursor, null);
+  assert.deepEqual(
+    new Set([...first.items, ...last.items].map((item) => item.id)),
+    new Set([orderA.id, orderB.id]),
+  );
+  assert.equal(
+    errorCode(await commerce(own, page, { after: foreign.id })),
+    'BAD_USER_INPUT',
+  );
+  assert.equal(
+    errorCode(await graphql('{ games(first: 51) { id } }')),
+    'BAD_USER_INPUT',
+  );
+  assert.equal(
+    errorCode(await graphql('{ catalogPage(after:"bad"){nextCursor} }')),
+    'BAD_USER_INPUT',
+  );
+  await product(t, 1);
+  const catalog = (
+    await graphql('{ catalogPage(first:1){nextCursor items{id} } }')
+  ).data.catalogPage;
+  assert.ok(catalog.nextCursor);
+  const next = (
+    await graphql(
+      'query($after:ID){catalogPage(first:1,after:$after){items{id}}}',
+      { after: catalog.nextCursor },
+    )
+  ).data.catalogPage;
+  assert.notEqual(next.items[0].id, catalog.items[0].id);
+});
+
+test('owner reservation count and unit limits hold under concurrent checkout and replay', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const owner = await buyer(ids, hardeningApi);
+  const bulkBuyer = await buyer(ids, hardeningApi);
+  const game = await product(t, 10);
+  const getAttempt = async () => {
+    assert.equal(
+      (await commerce(owner, addOperation, { id: game.id, qty: 1 })).errors,
+      undefined,
+    );
+    return checkoutArgs((await commerce(owner, quoteOperation)).data.myCart);
+  };
+  const firstKey = await getAttempt();
+  const accepted = await commerce(owner, checkoutOperation, firstKey);
+  assert.ok(accepted.data.createOrder.id);
+  assert.ok(
+    (await commerce(owner, checkoutOperation, await getAttempt())).data
+      .createOrder.id,
+  );
+  const next = await getAttempt();
+  const raced = await Promise.all(
+    Array.from({ length: 4 }, () =>
+      commerce(owner, checkoutOperation, { ...next, key: randomUUID() }),
+    ),
+  );
+  assert.equal(raced.filter((result) => result.data?.createOrder).length, 1);
+  assert.equal(
+    raced.filter((result) => errorCode(result) === 'RESERVATION_LIMIT').length,
+    3,
+  );
+  assert.equal(
+    (await commerce(owner, checkoutOperation, firstKey)).data.createOrder.id,
+    accepted.data.createOrder.id,
+  );
+  assert.equal(
+    (await prisma.game.findUniqueOrThrow({ where: { id: game.id } }))
+      .stockQuantity,
+    7,
+  );
+
+  for (let i = 0; i < 5; i += 1) {
+    const line = await product(t, 10);
+    assert.equal(
+      (await commerce(bulkBuyer, addOperation, { id: line.id, qty: 10 }))
+        .errors,
+      undefined,
+    );
+  }
+  const fifty = (await commerce(bulkBuyer, quoteOperation)).data.myCart;
+  assert.ok(
+    (await commerce(bulkBuyer, checkoutOperation, checkoutArgs(fifty))).data
+      .createOrder.id,
+  );
+  await commerce(bulkBuyer, addOperation, { id: game.id, qty: 1 });
+  const extra = (await commerce(bulkBuyer, quoteOperation)).data.myCart;
+  assert.equal(
+    errorCode(
+      await commerce(bulkBuyer, checkoutOperation, checkoutArgs(extra)),
+    ),
+    'RESERVATION_LIMIT',
+  );
+  assert.equal(
+    (await commerce(bulkBuyer, quoteOperation)).data.myCart.items.length,
+    1,
+  );
+});
+
+test('checkout rate budget is enforced per account independently of an account header', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const own = await buyer(ids, hardeningApi);
+  const other = await buyer(ids, hardeningApi);
+  const empty = (await commerce(own, quoteOperation)).data.myCart;
+  const variables = checkoutArgs(empty);
+  await Promise.all(
+    Array.from({ length: 12 }, async () => {
+      assert.equal(
+        errorCode(await commerce(own, checkoutOperation, variables)),
+        'BAD_USER_INPUT',
+      );
+    }),
+  );
+  const over = await fetch(own.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'http://127.0.0.1:3001',
+      Cookie: own.cookie,
+      'X-GameHub-Account': own.id,
+    },
+    body: JSON.stringify({ query: checkoutOperation, variables }),
+  });
+  assert.equal(over.status, 429);
+  assert.ok(Number(over.headers.get('Retry-After')) > 0);
+  const secondEmpty = (await commerce(other, quoteOperation)).data.myCart;
+  assert.equal(
+    errorCode(
+      await commerce(other, checkoutOperation, checkoutArgs(secondEmpty)),
+    ),
+    'BAD_USER_INPUT',
+  );
+});
+
+test('session maintenance is bounded and preserves active and retained audit sessions', async (t) => {
+  const { cleanupSessions } = require('../src/services/maintenance');
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const owner = await buyer(ids, hardeningApi);
+  const now = Date.now();
+  const old = new Date(now - 8 * 86_400_000);
+  const recent = new Date(now - 86_400_000);
+  function record(expiresAt, revokedAt) {
+    return {
+      digest: randomUUID().repeat(2),
+      userId: owner.id,
+      role: 'CUSTOMER',
+      expiresAt,
+      revokedAt,
+    };
+  }
+  await prisma.authSession.createMany({
+    data: [
+      ...Array.from({ length: 251 }, (_, index) =>
+        record(old, index % 2 ? old : null),
+      ),
+      record(recent, recent),
+    ],
+  });
+  assert.equal(await cleanupSessions(prisma, { dryRun: true, now }), 250);
+  assert.equal(
+    await prisma.authSession.count({ where: { userId: owner.id } }),
+    253,
+  );
+  assert.equal(await cleanupSessions(prisma, { now }), 250);
+  assert.equal(await cleanupSessions(prisma, { now }), 1);
+  assert.equal(await cleanupSessions(prisma, { now }), 0);
+  assert.equal(
+    await prisma.authSession.count({ where: { userId: owner.id } }),
+    2,
+  );
+  assert.ok((await commerce(owner, quoteOperation)).data.myCart.id);
+});
+
+test('worker ticks drain multiple batches, share a heartbeat, and fail closed on database loss', async (t) => {
+  const { execFile } = require('node:child_process');
+  const { mkdtemp } = require('node:fs/promises');
+  const { tmpdir } = require('node:os');
+  const { join } = require('node:path');
+  const { promisify } = require('node:util');
+  const { workerHealthy } = require('../src/services/maintenance');
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const owner = await buyer(ids, hardeningApi);
+  const game = await product(t, 0);
+  const folder = await mkdtemp(join(tmpdir(), 'gamehub-tick-'));
+  const heartbeatFile = join(folder, 'healthy');
+  t.after(() => require('node:fs/promises').rm(folder, { recursive: true }));
+  await Promise.all(
+    Array.from({ length: 26 }, () =>
+      prisma.order.create({
+        data: {
+          userId: owner.id,
+          customerName: 'Synthetic',
+          customerPhone: 'fixture',
+          status: 'PENDING_PAYMENT',
+          totalAmount: 1,
+          idempotencyKey: randomUUID(),
+          requestFingerprint: randomUUID(),
+          reservationExpiresAt: new Date(0),
+          items: { create: { gameId: game.id, quantity: 1, price: 1 } },
+        },
+      }),
+    ),
+  );
+  const tick = (env = {}) =>
+    promisify(execFile)(
+      process.execPath,
+      [require.resolve('../src/services/jobs'), 'tick'],
+      {
+        env: { ...process.env, GAMEHUB_HEARTBEAT_FILE: heartbeatFile, ...env },
+        timeout: 15_000,
+      },
+    );
+  assert.equal(await workerHealthy(heartbeatFile), false);
+  const workers = await Promise.all([tick(), tick()]);
+  const released = workers.reduce(
+    (total, result) =>
+      total +
+      result.stdout
+        .trim()
+        .split('\n')
+        .map(JSON.parse)
+        .find((event) => event.event === 'maintenance.complete').released,
+    0,
+  );
+  assert.equal(released, 26);
+  assert.equal(await workerHealthy(heartbeatFile), true);
+  assert.equal(await workerHealthy(heartbeatFile, Date.now() + 160_000), false);
+  assert.equal(
+    (await prisma.game.findUniqueOrThrow({ where: { id: game.id } }))
+      .stockQuantity,
+    26,
+  );
+  assert.match((await tick()).stdout, /"released":0/);
+  const cannotConnect = 'postgresql://127.0.0.1:1/gamehub_test';
+  const failedHeartbeat = join(folder, 'failed');
+  await assert.rejects(
+    tick({
+      DATABASE_URL: cannotConnect,
+      GAMEHUB_HEARTBEAT_FILE: failedHeartbeat,
+    }),
+    { code: 1 },
+  );
+  assert.equal(await workerHealthy(failedHeartbeat), false);
+});
+
+test('production-style config sets secure cookies and only new checkout depends on worker health', async (t) => {
+  const { mkdtemp, writeFile } = require('node:fs/promises');
+  const { tmpdir } = require('node:os');
+  const { join } = require('node:path');
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const game = await product(t, 4);
+  const folder = await mkdtemp(join(tmpdir(), 'gamehub-commerce-'));
+  const heartbeatFile = join(folder, 'worker');
+  t.after(() => require('node:fs/promises').rm(folder, { recursive: true }));
+  const origin = 'https://shop.example.invalid';
+  const prod = await startServer({
+    jwtSecret: process.env.JWT_SECRET,
+    port: 0,
+    origins: [origin],
+    heartbeatFile,
+    production: true,
+  });
+  t.after(prod.stop);
+  assert.equal((await fetch(`${prod.baseUrl}/health/ready`)).status, 200);
+  assert.equal((await fetch(`${prod.baseUrl}/health/commerce`)).status, 503);
+
+  const registration = await request(
+    registerOperation,
+    {
+      email: `secure-${randomUUID()}@example.invalid`,
+      password: randomUUID(),
+    },
+    undefined,
+    { Origin: origin },
+    prod.url,
+  );
+  assert.match(
+    registration.setCookie,
+    /^__Host-gamehub_session=.*Path=\/;.*HttpOnly; Secure; SameSite=Strict/,
+  );
+  const { id } = registration.body.data.register.user;
+  ids.push(id);
+  const execute = async (query, variables) =>
+    (
+      await request(
+        query,
+        variables,
+        registration.cookie,
+        { Origin: origin, 'X-GameHub-Account': id },
+        prod.url,
+      )
+    ).body;
+  assert.equal(
+    errorCode(await execute(addOperation, { id: game.id, qty: 1 })),
+    undefined,
+  );
+  const args = checkoutArgs((await execute(quoteOperation)).data.myCart);
+  assert.equal(
+    errorCode(await execute(checkoutOperation, args)),
+    'COMMERCE_UNAVAILABLE',
+  );
+  assert.equal(await prisma.order.count({ where: { userId: id } }), 0);
+  await writeFile(heartbeatFile, String(Date.now()));
+  assert.equal((await fetch(`${prod.baseUrl}/health/commerce`)).status, 200);
+  const accepted = (await execute(checkoutOperation, args)).data.createOrder;
+  await writeFile(heartbeatFile, String(Date.now() - 160_000));
+  assert.equal(
+    (await execute(checkoutOperation, args)).data.createOrder.id,
+    accepted.id,
+  );
+  assert.equal(
+    (await execute(cancelOperation, { id: accepted.id })).data.cancelOrder
+      .status,
+    'CANCELLED',
   );
 });

@@ -23,3 +23,7 @@ Order status legacy được chiếu ra UNVERIFIED ở API. Nested User only rea
 ## V0.2.0C
 
 Registry cấp thêm `cart.read.self`, `cart.write.self`, `order.create.self` và `order.cancel.self` cho bốn role đã xác thực. Commerce yêu cầu account header khớp cookie. Các mutation kiểm tra lại session trong transaction. `updateOrderStatus`, `users`, `orders` và `addGame` vẫn bị khóa. [Ma trận hiện hành](GRAPHQL_COMMERCE.md)
+
+## V0.2.0D
+
+Owner scope áp dụng trước pagination. Rate budget dùng tài khoản từ session. Các quyền commerce đã cấp ở C giữ nguyên. [GraphQL matrix](GRAPHQL_COMMERCE.md)

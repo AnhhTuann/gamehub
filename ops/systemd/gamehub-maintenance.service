@@ -1,0 +1,21 @@
+[Unit]
+Description=GameHub reservation expiration and session maintenance
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=gamehub
+Group=gamehub
+WorkingDirectory=/opt/gamehub/backend
+EnvironmentFile=/etc/gamehub/maintenance.env
+Environment=GAMEHUB_HEARTBEAT_FILE=/run/gamehub/reservations.heartbeat
+RuntimeDirectory=gamehub
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ExecStart=/opt/gamehub/node/bin/node src/services/jobs.js tick
+TimeoutStartSec=55
+TimeoutStopSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

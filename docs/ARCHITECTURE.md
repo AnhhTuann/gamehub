@@ -19,3 +19,7 @@ GraphQL context xác minh AuthSession/active User, resolver gọi registry permi
 ## V0.2.0C
 
 Catalog PostgreSQL xác nhận Game.id, giá và stock. RAWG và CheapShark cung cấp metadata hoặc deal ngoài. Cart Service serialize cập nhật theo owner qua shared Prisma client. Order Service giữ stock, ghi snapshot và clear cart trong một transaction. Zustand chiếu cùng giỏ server cho tất cả caller. [Sơ đồ Before/After](CART.md)
+
+## V0.2.0D
+
+HTTP admission và GraphQL budget chạy trước session lookup. Prisma dùng một pool giới hạn mỗi process. Worker độc lập công bố heartbeat để API tách DB readiness và commerce readiness. [Threat model](THREAT_MODEL.md)

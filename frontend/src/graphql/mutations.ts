@@ -62,23 +62,14 @@ export const CANCEL_ORDER = gql`
 `;
 
 export const MY_ORDERS = gql`
-  query MyOrders {
-    myOrders {
-      id
-      customerName
-      status
-      totalAmount
-      createdAt
-      reservationExpiresAt
+  query MyOrders($after: ID) {
+    orderHistory(after: $after) {
+      nextCursor
       items {
-        id
-        quantity
-        price
-        game {
-          id
-          title
-          image
-          stockQuantity
+        id status totalAmount createdAt reservationExpiresAt itemCount
+        items {
+          id quantity price
+          game { title image }
         }
       }
     }

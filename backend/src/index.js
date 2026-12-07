@@ -1,5 +1,5 @@
 const { createServer } = require('node:http');
-const { PrismaClient } = require('@prisma/client');
+const { runtimePrisma } = require('./database/client');
 const express = require('express');
 const { readConfig, getJwtSecret } = require('./config');
 const { createApp } = require('./app/createApp');
@@ -12,10 +12,20 @@ const logger = {
 
 async function startServer(config = readConfig(), dependencies = {}) {
   getJwtSecret({ JWT_SECRET: config.jwtSecret });
-  const prisma = dependencies.prisma ?? new PrismaClient();
+  const prisma = dependencies.prisma ?? runtimePrisma();
   const log = dependencies.logger ?? logger;
   const app = express();
-  const httpServer = createServer(app);
+  const httpServer = createServer(
+    {
+      maxHeaderSize: 12 * 1024,
+      headersTimeout: config.headersTimeoutMs ?? 5000,
+      requestTimeout: config.requestTimeoutMs ?? 10000,
+      keepAliveTimeout: 4000,
+      connectionsCheckingInterval: 1000,
+    },
+    app,
+  );
+  httpServer.maxConnections = 256;
   let apollo;
   let shutdown;
 

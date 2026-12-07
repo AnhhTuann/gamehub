@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const { randomBytes } = require('node:crypto');
 const { AppError } = require('../shared/errors');
+const { transaction } = require('../database/transaction');
 const validation = require('../shared/validation');
 const { roles } = require('../security/policy');
 
@@ -23,7 +24,7 @@ function createAuthService(prisma, sessions, limit) {
       validation.text(phone, 'phone', 40);
       validation.text(address, 'address', 500);
       const hashedPassword = await bcrypt.hash(password, 10);
-      const user = await prisma.$transaction(async (tx) => {
+      const user = await transaction(prisma, async (tx) => {
         // Serialize registrations for the normalized email without rewriting legacy rows.
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
         const collision = await tx.$queryRaw`

@@ -29,3 +29,7 @@ Logout gửi kèm ID của tài khoản đang hiển thị trước khi xóa sta
 ## Desktop
 
 WPF và WinForms giữ integration legacy tới V0.7.0. Login schema browser cần origin và cookie. Desktop hiện chưa được cấp bearer hoặc renewal credential riêng. Contract đích sẽ cấp session desktop ngắn hạn theo role từ server, cần Windows Credential Manager hoặc DPAPI cho credential có khả năng gia hạn, server-side logout và xử lý UNAUTHENTICATED, FORBIDDEN, network error riêng. WinForms GlobalState mock chưa đại diện cho phiên server. Windows build chỉ xác minh biên dịch.
+
+## V0.2.0D
+
+Giữ credential format và secret key từ B. Cleanup theo expiresAt giữ bảy ngày cho phiên hết hạn, còn trigger và logout thu hồi ngay. [Maintenance](SESSION_MAINTENANCE.md)

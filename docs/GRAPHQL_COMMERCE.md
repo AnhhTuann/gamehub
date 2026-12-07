@@ -16,3 +16,7 @@ Các operation cart và ghi order cần cookie từ origin hợp lệ, role hi�
 | updateOrderStatus, users, orders, addGame | DISABLED | FORBIDDEN | Baseline fail-closed |
 
 Các caller desktop `products` và `updateInventory` tiếp tục ở hợp đồng OmniWear. V0.7.0 cần xác định session desktop, catalog đọc và inventory write riêng. WPF/WinForms không gọi những mutation commerce chỉnh sửa tại đây.
+
+## V0.2.0D
+
+catalogPage và orderHistory dùng policy của games và myOrders. createOrder có RESERVATION_LIMIT, COMMERCE_UNAVAILABLE và HTTP 429 theo điều kiện. Replay hợp lệ vẫn trả đơn gốc. [Rate policy](RATE_LIMITING.md)

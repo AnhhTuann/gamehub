@@ -1,10 +1,12 @@
+import { useQuery } from '@apollo/client';
+import { SELLING_PRODUCT, SELLING_PRODUCT_BY_RAWG } from '../graphql/queries';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronRight, Star } from 'lucide-react';
 import { Game } from '../types';
 import { getGameDetails, getGameDetailsByTitle } from '../services/api';
-import { PurchaseButton, useSellingCatalog } from '../components/common/PurchaseButton';
+import { PurchaseButton } from '../components/common/PurchaseButton';
 
 /* ===== Pixel Star Rating ===== */
 const PixelRating = ({ rating }: { rating: number }) => {
@@ -119,10 +121,14 @@ export const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const searchTitle = location.state?.productTitle;
-  const { data: catalog, loading: catalogLoading, error: catalogError } = useSellingCatalog();
   const isCatalogId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id ?? '');
   const rawgRouteId = id && /^[1-9][0-9]*$/.test(id) ? Number(id) : undefined;
-  const listing = isCatalogId ? catalog?.games.find(item => item.id === id) : undefined;
+  const catalog = useQuery<{ game: Game | null }>(SELLING_PRODUCT, { variables: { id }, skip: !isCatalogId });
+  const external = useQuery<{ gameByRawgId: Game | null }>(SELLING_PRODUCT_BY_RAWG, {
+    variables: { id: rawgRouteId },
+    skip: isCatalogId || !rawgRouteId || rawgRouteId > 2147483647,
+  });
+  const listing = isCatalogId ? catalog.data?.game : external.data?.gameByRawgId;
   const [metadata, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string>('');
@@ -146,7 +152,7 @@ export const ProductDetail = () => {
   }, [id, searchTitle, isCatalogId, rawgRouteId]);
 
   const game = isCatalogId ? listing : metadata;
-  if (isCatalogId ? catalogLoading : loading) {
+  if (isCatalogId ? catalog.loading : loading) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-12 flex-1">
         <div className="border-2 border-[var(--accent)] rounded-lg p-8 md:p-12" style={{ boxShadow: '0 0 30px var(--accent-glow)' }}>
@@ -176,7 +182,7 @@ export const ProductDetail = () => {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 py-20">
         <span className="text-6xl">🎮</span>
-        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{isCatalogId && catalogError ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
+        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{isCatalogId && catalog.error ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
         <Link to="/shop" className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
           → Back to Catalog
         </Link>
@@ -293,7 +299,7 @@ export const ProductDetail = () => {
 
               {/* Right Side: Price & CTA Buttons */}
               <div className="flex flex-col items-end gap-4 min-w-[220px]">
-                {(isCatalogId || rawgRouteId === game.rawgId) ? <PurchaseButton product={game} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" /> : <span>Not available for purchase</span>}
+                {listing ? <PurchaseButton listing={listing} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" /> : <span>{external.loading ? 'Checking availability…' : external.error ? 'Catalog unavailable' : 'Not available for purchase'}</span>}
 
                 <p className="text-xs text-gamehub-muted">Wishlist is currently unavailable.</p>
               </div>

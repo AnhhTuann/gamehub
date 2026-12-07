@@ -58,11 +58,29 @@ export const GET_BRANDS = gql`
 `;
 
 export const SELLING_CATALOG = gql`
-  query SellingCatalog {
-    games {
+  query SellingCatalog($after: ID, $search: String) {
+    catalogPage(after: $after, search: $search) {
+      nextCursor
+      items {
+        id rawgId title price: purchasePrice image description stockQuantity rating released
+        genre { name slug }
+      }
+    }
+  }
+`;
+
+export const SELLING_PRODUCT = gql`
+  query SellingProduct($id: ID!) {
+    game(id: $id) {
       id rawgId title price: purchasePrice image description stockQuantity rating released
       genre { name slug }
     }
+  }
+`;
+
+export const SELLING_PRODUCT_BY_RAWG = gql`
+  query SellingProductByRawg($id: Int!) {
+    gameByRawgId(rawgId: $id) { id rawgId title price: purchasePrice stockQuantity }
   }
 `;
 

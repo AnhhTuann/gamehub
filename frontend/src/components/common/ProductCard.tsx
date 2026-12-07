@@ -8,6 +8,7 @@ import { PurchaseButton } from './PurchaseButton';
 interface ProductCardProps {
   product: Game;
   onRemove?: (id: string) => void;
+  selling?: boolean;
   imageAspect?: 'video' | 'steam';
 }
 
@@ -33,7 +34,7 @@ const PixelRating = ({ rating }: { rating: number }) => {
   );
 };
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, imageAspect = 'video' }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, selling = false, imageAspect = 'video' }) => {
 
   const path = `/product/${product.rawgId === 0 ? 'external-' : ''}${encodeURIComponent(product.id)}`;
   const aspectClass = imageAspect === 'steam' ? 'aspect-[460/215]' : 'aspect-video';
@@ -108,7 +109,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, ima
 
         {/* Price + Cart */}
         <div className="flex items-center justify-between mt-auto pt-4 mt-4 border-t border-gamehub-purple/30">
-          <PurchaseButton product={product} className="text-xs font-bold bg-gamehub-purple text-white px-4 py-2.5 rounded-md uppercase disabled:opacity-50" />
+          {selling ? <PurchaseButton listing={product} className="text-xs font-bold bg-gamehub-purple text-white px-4 py-2.5 rounded-md uppercase disabled:opacity-50" />
+            : product.rawgId > 0 ? <Link to={path} className="text-xs underline">Check availability</Link>
+            : <span className="text-xs text-gamehub-muted">External listing</span>}
         </div>
       </div>
     </motion.div>

@@ -8,9 +8,13 @@
     "dev": "node --watch src/index.js",
     "seed": "node src/services/seed.js",
     "orders:expire": "node src/services/expireOrders.js",
+    "jobs:tick": "node src/services/jobs.js tick",
+    "jobs:watch": "node src/services/jobs.js watch",
+    "sessions:cleanup": "node src/services/jobs.js sessions",
+    "sessions:dry-run": "node src/services/jobs.js sessions-dry-run",
     "lint": "eslint src test",
-    "format:check": "prettier --check src/config.js src/index.js src/app src/database src/modules src/shared src/security src/graphql/resolvers.js src/services/authService.js src/services/cartService.js src/services/commerce.js src/services/orderService.js src/services/expireOrders.js test",
-    "test": "node --test test/unit.test.js",
+    "format:check": "prettier --check src/config.js src/index.js src/app src/database src/modules src/shared src/security src/graphql/resolvers.js src/services/authService.js src/services/cartService.js src/services/commerce.js src/services/orderService.js src/services/expireOrders.js src/services/maintenance.js src/services/jobs.js test",
+    "test": "node --test test/unit.test.js test/security.test.js",
     "test:integration": "node --test test/integration.test.js",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate"
@@ -25,6 +29,9 @@
     "express": "5.3.0",
     "graphql": "16.14.0",
     "jsonwebtoken": "^9.0.3"
+  },
+  "overrides": {
+    "@graphql-tools/utils": "12.0.2"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",

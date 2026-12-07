@@ -24,3 +24,7 @@ V0.2.0B thêm AuthSession với digest, role snapshot, expiry và revocation. Tr
 ## V0.2.0C
 
 Cart có owner bắt buộc và unique. CartItem unique theo cart/game, quantity 1–10. Game có CHECK nonnegative stock và giá trong giới hạn. Order thêm UUID idempotency theo owner, fingerprint và hạn reservation. OrderItem giữ giá đơn vị đã làm tròn. Migration thêm constraints và indexes, giữ hai migration B và toàn bộ order history. [Preflight](COMMERCE_MIGRATION_PREFLIGHT.md) · [Rollback](COMMERCE_MIGRATION_ROLLBACK.md)
+
+## V0.2.0D
+
+Giữ ba migration và schema C. Restore giữ owner, cart, order item, AuthSession và trigger. Worker role mô phỏng được phép đọc order, line, game, session, update order status và stock, lock và delete AuthSession. Role đó bị từ chối User.password và DDL. Production tách schema owner, API role và worker role khi provision. [Release gate](SECURITY_RELEASE_GATE.md)

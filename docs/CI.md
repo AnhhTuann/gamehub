@@ -13,3 +13,7 @@ Job backend sinh JWT tạm và mask giá trị trong log. PostgreSQL service ch�
 Dùng `gh run list --branch restoration/v1` rồi `gh run view RUN_ID --json headSha,status,conclusion,jobs,url` để đối chiếu đúng SHA. Khi job lỗi, tải log bằng `gh run view RUN_ID --log-failed`.
 
 V0.2.0C dùng `prisma migrate deploy` cho database test mới. Job backend chạy browser auth/commerce với database thật. Kịch bản dirty/clean upgrade và backup/restore được kiểm thử trên Compose project riêng. [Evidence](audits/V0.2.0C_COMMERCE_INTEGRITY.md)
+
+## V0.2.0D
+
+Pin action theo commit, audit ngưỡng High, scan chữ ký credential dòng thay đổi và Prisma migration diff. Backend job chạy security tests, maintenance và live mobile expiry. Trace live nằm trong job.
