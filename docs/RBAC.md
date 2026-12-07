@@ -1,5 +1,7 @@
 # Role và permission matrix
 
+## Baseline V0.2.0B
+
 GUEST là trạng thái chưa xác thực. CUSTOMER, STAFF, WAREHOUSE, ADMIN là role DB được chấp nhận. Role lạ và tài khoản disabled mất quyền private. Registry chỉ cấp `account.read.self`, `order.read.self`, `session.manage.self` cho cả bốn role đã xác thực, và `admin.view` cho ADMIN. Không có kế thừa đặc quyền mặc định.
 
 | Operation | Auth và role | Scope, fields và availability | Regression |
@@ -17,3 +19,7 @@ GUEST là trạng thái chưa xác thực. CUSTOMER, STAFF, WAREHOUSE, ADMIN là
 | account.update.self, catalog.update/delete, order.read.assigned, inventory.read/write/keys.manage, users.manage, roles.manage, audit.read | Chưa cấp | Reserved cho milestone có implementation và policy riêng. STAFF/WAREHOUSE chưa được cấp quản trị hoặc truy cập PII toàn cục | Registry default deny |
 
 Order status legacy được chiếu ra UNVERIFIED ở API. Nested User only reachable qua AuthPayload hoặc self Query. Genre, OrderItem.game và CartItem.game không mở quyền xem contributor. [Contract inventory](GRAPHQL_CONTRACT.md) · [HTTP regression evidence](audits/V0.2.0B_AUTHENTICATION_RBAC.md)
+
+## V0.2.0C
+
+Registry cấp thêm `cart.read.self`, `cart.write.self`, `order.create.self` và `order.cancel.self` cho bốn role đã xác thực. Commerce yêu cầu account header khớp cookie. Các mutation kiểm tra lại session trong transaction. `updateOrderStatus`, `users`, `orders` và `addGame` vẫn bị khóa. [Ma trận hiện hành](GRAPHQL_COMMERCE.md)

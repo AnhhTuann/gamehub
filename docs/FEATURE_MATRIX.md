@@ -8,12 +8,12 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | Home catalog | PARTIAL | RAWG, CheapShark. Fixtures deals khi lỗi. Thiếu khóa RAWG audit |
 | Shop | PARTIAL | Fetch RAWG với VITE_RAWG_API_KEY, filter/sort |
 | Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
-| Cart page | BROKEN | Context tách khỏi Zustand của nút Add và drawer |
-| Checkout | BLOCKED | createOrder bị khóa tới V0.2.0C |
+| Cart page | VERIFIED | Quantity và giá từ giỏ PostgreSQL theo owner |
+| Checkout | VERIFIED | Đặt đơn PENDING_PAYMENT và giữ hàng. Thanh toán chưa khả dụng |
 | Auth page | VERIFIED | Login/register thật, cookie HttpOnly. Playwright qua PostgreSQL trên desktop/mobile |
 | Auth Modal | IMPLEMENTED | Gọi cùng service đăng nhập/đăng ký thật như Auth page |
 | Customer Portal orders | VERIFIED | MY_ORDERS sau login, phân quyền owner và response lỗi riêng |
-| Customer Portal key, wishlist | MOCK | Chuỗi sinh ngẫu nhiên và danh sách fixture |
+| Customer Portal key, wishlist | MISSING | Giao diện báo chưa khả dụng |
 | Admin route | VERIFIED | ADMIN tới shell được bảo vệ. Guest redirect, CUSTOMER nhận denied |
 | Admin Orders, Catalog, Overview, phần quản trị còn lại | BLOCKED | Route chỉ hiển thị thông báo nghiệp vụ chưa khả dụng |
 | News | PARTIAL | RAWG release feed, thiếu kiểm chứng nội dung ngoài |
@@ -21,16 +21,16 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | Not Found | IMPLEMENTED | Catch-all client, có ảnh baseline |
 | MainLayout, Navbar, Footer | IMPLEMENTED | Route shell, Navbar sử dụng auth Zustand và cart state riêng |
 | Search Modal | PARTIAL | Search ngoài, cần kiểm chứng offline và bàn phím |
-| Cart Drawer | IMPLEMENTED | Zustand trong bộ nhớ, thiếu sync với Cart page và backend |
-| Product Card | IMPLEMENTED | Dữ liệu caller, add qua Zustand, hỗ trợ hai tỉ lệ ảnh |
-| Order Success Modal | IMPLEMENTED | UI nhận kết quả order, thiếu bằng chứng thanh toán |
+| Cart Drawer | VERIFIED | Dùng cùng Zustand snapshot với Cart, Navbar và Checkout |
+| Product Card | IMPLEMENTED | Đối chiếu catalog và mua theo Game.id, hỗ trợ hai tỉ lệ ảnh |
+| Order confirmation | VERIFIED | Hiển thị ID, trạng thái và hạn reservation từ API |
 | HeroBanner, BrowseGameHub | PARTIAL | Banner và genre điều hướng dựng sẵn, ảnh ngoài |
 | ProductReviews | MOCK | Nội dung trình bày, chưa nối Review |
 | BrandLogo, LogoIcon, Button, CustomDropdown | IMPLEMENTED | UI dùng chung, chưa có test tương tác |
 | GraphQL và DB catalog | VERIFIED | DB có 5 rows, games trả 5 |
 | Auth backend | VERIFIED | bcrypt, cookie HttpOnly và AuthSession. Integration chạy trên PostgreSQL riêng |
 | addGame | BLOCKED | API từ chối mọi role |
-| API cart | BROKEN | Prisma Cart.userId không unique nhưng gọi findUnique |
+| API cart | VERIFIED | DT-10 sửa và có regression concurrent cart creation |
 | users/orders/updateOrderStatus | BLOCKED | Fail closed trong V0.2.0A |
 | Payment verification, key inventory, refund thật | MISSING | Chưa có gateway/webhook và quyền sở hữu khóa |
 | WPF sản phẩm và kho | LEGACY / BROKEN | Operations không tồn tại trong SDL hiện hành |
@@ -60,4 +60,16 @@ Backend integration kiểm tra catalog, khách chưa đăng nhập và đăng k�
 
 ## V0.2.0B
 
-Browser đăng ký/login/logout dùng API thật. Customer Portal và Checkout yêu cầu session, admin shell yêu cầu ADMIN. Cart và nghiệp vụ quản trị vẫn BLOCKED. Hai desktop GUI vẫn BLOCKED. [RBAC](RBAC.md)
+Browser đăng ký/login/logout dùng API thật. Customer Portal và Checkout yêu cầu session, admin shell yêu cầu ADMIN. Ở pha B, cart và nghiệp vụ quản trị còn BLOCKED. Hai desktop GUI vẫn BLOCKED. [RBAC](RBAC.md)
+
+## V0.2.0C
+
+| Bề mặt | Hành vi hiện hành |
+|---|---|
+| Cart, Navbar, Drawer | Giỏ PostgreSQL theo owner, Zustand snapshot thống nhất |
+| Sản phẩm bán | GameHub catalog xác nhận ID, giá và stock |
+| Checkout | Order PENDING_PAYMENT, quote và reservation có hạn. Thanh toán chưa khả dụng |
+| Customer Portal | Lịch sử order thật và owner cancellation. Wishlist, keys và licenses chưa khả dụng |
+| Admin, kho desktop | Boundary legacy và block giữ nguyên |
+
+[Regression evidence](audits/V0.2.0C_COMMERCE_INTEGRITY.md)

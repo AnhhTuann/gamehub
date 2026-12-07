@@ -28,14 +28,37 @@ export const REGISTER = gql`
   }
 `;
 
+export const ADD_TO_CART = gql`
+  mutation AddToCart($gameId: ID!, $quantity: Int!) {
+    addToCart(gameId: $gameId, quantity: $quantity) { id }
+  }
+`;
+
+export const UPDATE_CART_QUANTITY = gql`
+  mutation UpdateCartQuantity($cartItemId: ID!, $quantity: Int!, $expectedQuantity: Int!) {
+    updateCartQuantity(cartItemId: $cartItemId, quantity: $quantity, expectedQuantity: $expectedQuantity) { id }
+  }
+`;
+
+export const REMOVE_FROM_CART = gql`
+  mutation RemoveFromCart($cartItemId: ID!) {
+    removeFromCart(cartItemId: $cartItemId) { id }
+  }
+`;
+
 export const CREATE_ORDER = gql`
-  mutation CreateOrder($customerName: String!, $customerPhone: String!, $items: [OrderItemInput!]!) {
-    createOrder(customerName: $customerName, customerPhone: $customerPhone, items: $items) {
+  mutation CreateOrder($customerName: String!, $customerPhone: String!, $quote: String!, $idempotencyKey: ID!) {
+    createOrder(customerName: $customerName, customerPhone: $customerPhone, quote: $quote, idempotencyKey: $idempotencyKey) {
       id
       status
       totalAmount
+      reservationExpiresAt
     }
   }
+`;
+
+export const CANCEL_ORDER = gql`
+  mutation CancelOrder($id: ID!) { cancelOrder(id: $id) { id status } }
 `;
 
 export const MY_ORDERS = gql`
@@ -46,6 +69,7 @@ export const MY_ORDERS = gql`
       status
       totalAmount
       createdAt
+      reservationExpiresAt
       items {
         id
         quantity

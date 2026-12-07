@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
-const { randomUUID } = require('node:crypto');
-const { PrismaClient, Prisma } = require('@prisma/client');
+const { randomInt, randomUUID } = require('node:crypto');
+const { PrismaClient } = require('@prisma/client');
 const { startServer } = require('../src');
-const { createCartService } = require('../src/services/cartService');
+const { createOrderService } = require('../src/services/orderService');
 
 const target = URL.parse(process.env.DATABASE_URL || '');
 if (
@@ -17,28 +17,41 @@ if (
 }
 const prisma = new PrismaClient();
 let server;
+let commerceApi;
 let userId;
 let ownerCookie;
 
 before(async () => {
-  server = await startServer({
+  const config = {
     jwtSecret: process.env.JWT_SECRET,
     port: 0,
     origins: ['http://127.0.0.1:3001'],
-  });
+  };
+  server = await startServer(config);
+  commerceApi = await startServer(config);
 });
 
 after(async () => {
   try {
     if (server) await server.stop();
-    if (userId) await prisma.user.delete({ where: { id: userId } });
+    if (commerceApi) await commerceApi.stop();
+    if (userId) {
+      await prisma.cart.deleteMany({ where: { userId } });
+      await prisma.user.delete({ where: { id: userId } });
+    }
   } finally {
     await prisma.$disconnect();
   }
 });
 
-async function request(query, variables, cookie, headers = {}) {
-  const response = await fetch(server.url, {
+async function request(
+  query,
+  variables,
+  cookie,
+  headers = {},
+  url = server.url,
+) {
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -102,13 +115,20 @@ test('register and login establish a session readable through me', async () => {
   assert.deepEqual(body, { data: { me: { id: userId, role: 'CUSTOMER' } } });
 });
 
-test('DT-10 expected failure: non-unique Cart.userId is invalid for findUnique', async () => {
-  await assert.rejects(
-    createCartService(prisma).getOrCreateCart('local-contract-fixture'),
-    (error) =>
-      error instanceof Prisma.PrismaClientValidationError &&
-      /CartWhereUniqueInput/.test(error.message) &&
-      /at least one of.*id/.test(error.message),
+test('DT-10: concurrent cart creation returns the same owner cart', async () => {
+  const owner = { id: userId, cookie: ownerCookie };
+  const outcomes = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      commerce(owner, '{ myCart { id items { id } } }'),
+    ),
+  );
+  const cart = outcomes[0].data.myCart;
+  assert.deepEqual(cart.items, []);
+  assert.ok(outcomes.every((result) => result.data.myCart.id === cart.id));
+  assert.equal(await prisma.cart.count({ where: { userId } }), 1);
+  assert.equal(
+    (await prisma.cart.findUnique({ where: { userId } })).id,
+    cart.id,
   );
 });
 
@@ -141,7 +161,7 @@ test('CORS accepts only the configured browser origin', async () => {
   }
 });
 
-test('invalid input, missing resolvers and validation failures return controlled codes', async () => {
+test('invalid input, guest private calls and validation failures return controlled codes', async () => {
   const invalid = await graphql('{ game(id: "bad") { id } }');
   assert.equal(invalid.errors[0].extensions.code, 'BAD_USER_INPUT');
   const missing = await graphql(
@@ -149,7 +169,7 @@ test('invalid input, missing resolvers and validation failures return controlled
   );
   assert.deepEqual(
     missing.errors.map((error) => error.extensions.code),
-    ['UNAUTHENTICATED', 'NOT_FOUND', 'UNAUTHENTICATED'],
+    ['UNAUTHENTICATED', 'UNAUTHENTICATED', 'UNAUTHENTICATED'],
   );
   const response = await fetch(server.url, {
     method: 'POST',
@@ -173,18 +193,9 @@ test('restricted features fail closed before service or database writes', async 
       token,
     ],
     [
-      'mutation { createOrder(customerName: "Local test", customerPhone: "fixture", items: []) { id } }',
-      token,
-    ],
-    [
       'mutation { addGame(rawgId: 1, title: "Fixture", price: 1, stockQuantity: 1) { id } }',
       token,
     ],
-    [
-      'mutation { addToCart(rawgId: 1, title: "Fixture", price: 1, quantity: 1) { id } }',
-      token,
-    ],
-    ['mutation { removeFromCart(cartItemId: "not-used") { id } }', token],
   ]) {
     const body = await graphql(operation, undefined, credential);
     assert.equal(body.errors[0].extensions.code, 'FORBIDDEN');
@@ -412,7 +423,7 @@ test('owner-scoped aliases and nested order reads isolate two customers', async 
     assert.equal(
       (await graphql('{ myCart { id } }', undefined, ownerCookie)).errors[0]
         .extensions.code,
-      'FORBIDDEN',
+      'UNAUTHENTICATED',
     );
   } finally {
     await prisma.order.delete({ where: { id: order.id } });
@@ -550,5 +561,470 @@ test('legacy bearer tokens, invalid cookies and originless logout have no author
   assert.equal(
     (await graphql('{ me { id } }', undefined, ownerCookie)).data.me.id,
     userId,
+  );
+});
+
+const quoteOperation =
+  '{ myCart { id quote totalAmount items { id quantity unitPrice lineTotal game { id } } } }';
+const addOperation =
+  'mutation($id: ID!, $qty: Int!) { addToCart(gameId: $id, quantity: $qty) { id items { id quantity } } }';
+const checkoutOperation =
+  'mutation($key: ID!, $quote: String!, $phone: String!) { createOrder(idempotencyKey: $key, quote: $quote, customerName: "Fixture buyer", customerPhone: $phone) { id status totalAmount reservationExpiresAt items { quantity price } } }';
+const cancelOperation =
+  'mutation($id: ID!) { cancelOrder(id: $id) { id status } }';
+
+async function commerce(owner, query, variables, boundId = owner.id) {
+  return (
+    await request(
+      query,
+      variables,
+      owner.cookie,
+      { 'X-GameHub-Account': boundId },
+      owner.url,
+    )
+  ).body;
+}
+
+function errorCode(body) {
+  return body.errors?.[0]?.extensions.code;
+}
+
+async function product(t, stockQuantity, price = 12.5) {
+  const game = await prisma.game.create({
+    data: {
+      rawgId: randomInt(-2147483648, -10000),
+      title: 'Commerce fixture',
+      stockQuantity,
+      price,
+    },
+  });
+  t.after(() => prisma.game.delete({ where: { id: game.id } }));
+  return game;
+}
+
+function cleanupBuyers(t, ids) {
+  t.after(async () => {
+    await prisma.order.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.cart.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  });
+}
+
+async function buyer(ids) {
+  const result = await request(
+    registerOperation,
+    {
+      email: `commerce-${randomUUID()}@example.invalid`,
+      password: randomUUID(),
+    },
+    undefined,
+    {},
+    commerceApi.url,
+  );
+  assert.equal(result.body.errors, undefined);
+  const { id } = result.body.data.register.user;
+  ids.push(id);
+  return { id, cookie: result.cookie, url: commerceApi.url };
+}
+
+function checkoutArgs(cart, key = randomUUID()) {
+  return { key, quote: cart.quote, phone: '+84 912 345 678' };
+}
+
+test('cart validates catalog, merges concurrent additions and enforces ownership and current sessions', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const game = await product(t, 10, 1.005);
+  const soldOut = await product(t, 0);
+
+  const a = await buyer(ids);
+  const b = await buyer(ids);
+  assert.equal(
+    errorCode(await graphql('{ myCart { id } }')),
+    'UNAUTHENTICATED',
+  );
+  for (const qty of [0, -1, 11]) {
+    assert.equal(
+      errorCode(await commerce(a, addOperation, { id: game.id, qty })),
+      'BAD_USER_INPUT',
+    );
+  }
+  assert.equal(
+    errorCode(await commerce(a, addOperation, { id: randomUUID(), qty: 1 })),
+    'NOT_FOUND',
+  );
+  assert.equal(
+    errorCode(await commerce(a, addOperation, { id: soldOut.id, qty: 1 })),
+    'OUT_OF_STOCK',
+  );
+  const adds = await Promise.all(
+    Array.from({ length: 4 }, () =>
+      commerce(a, addOperation, { id: game.id, qty: 1 }),
+    ),
+  );
+  assert.ok(adds.every((result) => !result.errors));
+  const cart = (await commerce(a, quoteOperation)).data.myCart;
+  assert.deepEqual(
+    cart.items.map((item) => [item.quantity, item.unitPrice, item.lineTotal]),
+    [[4, 1.01, 4.04]],
+  );
+  assert.equal(cart.totalAmount, 4.04);
+  assert.equal(
+    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
+    10,
+  );
+  const line = cart.items[0].id;
+  const update =
+    'mutation($id: ID!, $qty: Int!) { updateCartQuantity(cartItemId: $id, quantity: $qty, expectedQuantity: 4) { items { quantity } } }';
+  const remove =
+    'mutation($id: ID!) { removeFromCart(cartItemId: $id) { items { id } } }';
+  assert.equal(
+    (
+      await commerce(b, 'query($id: ID!) { cart(id: $id) { id } }', {
+        id: cart.id,
+      })
+    ).data.cart,
+    null,
+  );
+  assert.equal(
+    errorCode(await commerce(b, update, { id: line, qty: 2 })),
+    'NOT_FOUND',
+  );
+  assert.equal(errorCode(await commerce(b, remove, { id: line })), 'NOT_FOUND');
+  assert.equal(
+    errorCode(await commerce(b, addOperation, { id: game.id, qty: 1 }, a.id)),
+    'UNAUTHENTICATED',
+  );
+  assert.equal(
+    errorCode(await commerce(b, checkoutOperation, checkoutArgs(cart), a.id)),
+    'UNAUTHENTICATED',
+  );
+  const competingUpdates = await Promise.all(
+    [2, 3].map((qty) => commerce(a, update, { id: line, qty })),
+  );
+  const accepted = competingUpdates.filter(
+    (result) => result.data?.updateCartQuantity,
+  );
+  assert.equal(accepted.length, 1);
+  assert.equal(
+    competingUpdates.filter((result) => errorCode(result) === 'CONFLICT')
+      .length,
+    1,
+  );
+  assert.equal(
+    (await commerce(a, quoteOperation)).data.myCart.items[0].quantity,
+    accepted[0].data.updateCartQuantity.items[0].quantity,
+  );
+  assert.deepEqual(
+    (await commerce(a, remove, { id: line })).data.removeFromCart.items,
+    [],
+  );
+  await commerce(a, addOperation, { id: game.id, qty: 1 });
+  assert.deepEqual(
+    (await commerce(a, 'mutation { clearCart { items { id } } }')).data
+      .clearCart.items,
+    [],
+  );
+  await prisma.user.update({ where: { id: a.id }, data: { isActive: false } });
+  assert.equal(errorCode(await commerce(a, quoteOperation)), 'UNAUTHENTICATED');
+  await prisma.user.update({ where: { id: b.id }, data: { role: 'UNKNOWN' } });
+  assert.equal(errorCode(await commerce(b, quoteOperation)), 'UNAUTHENTICATED');
+});
+
+test('checkout revalidates quote and rolls back all lines when one stock update fails', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const games = [await product(t, 5), await product(t, 5)].sort((a, b) =>
+    a.id.localeCompare(b.id),
+  );
+  const owner = await buyer(ids);
+  const empty = (await commerce(owner, quoteOperation)).data.myCart;
+  assert.equal(
+    errorCode(await commerce(owner, checkoutOperation, checkoutArgs(empty))),
+    'BAD_USER_INPUT',
+  );
+  for (const game of games) {
+    const added = await commerce(owner, addOperation, { id: game.id, qty: 1 });
+    assert.equal(added.errors, undefined);
+  }
+  const original = (await commerce(owner, quoteOperation)).data.myCart;
+  assert.equal(
+    errorCode(
+      await commerce(owner, checkoutOperation, {
+        ...checkoutArgs(original),
+        phone: '000000000',
+      }),
+    ),
+    'BAD_USER_INPUT',
+  );
+  await prisma.game.update({ where: { id: games[0].id }, data: { price: 15 } });
+  assert.equal(
+    errorCode(await commerce(owner, checkoutOperation, checkoutArgs(original))),
+    'PRICE_CHANGED',
+  );
+  const updated = (await commerce(owner, quoteOperation)).data.myCart;
+  assert.equal(updated.totalAmount, 27.5);
+  await prisma.game.update({
+    where: { id: games[1].id },
+    data: { stockQuantity: 0 },
+  });
+  const attempt = checkoutArgs(updated);
+  assert.equal(
+    errorCode(await commerce(owner, checkoutOperation, attempt)),
+    'OUT_OF_STOCK',
+  );
+  assert.equal(
+    (await prisma.game.findUnique({ where: { id: games[0].id } }))
+      .stockQuantity,
+    5,
+  );
+  assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 0);
+  assert.equal(
+    (await commerce(owner, quoteOperation)).data.myCart.items.length,
+    2,
+  );
+  await prisma.game.update({
+    where: { id: games[1].id },
+    data: { stockQuantity: 5 },
+  });
+  const committed = (await commerce(owner, checkoutOperation, attempt)).data
+    .createOrder;
+  assert.equal(committed.status, 'PENDING_PAYMENT');
+  assert.equal(committed.totalAmount, 27.5);
+  assert.deepEqual(committed.items, [
+    { quantity: 1, price: 15 },
+    { quantity: 1, price: 12.5 },
+  ]);
+  assert.equal(
+    await prisma.payment.count({ where: { orderId: committed.id } }),
+    0,
+  );
+});
+
+test('checkout idempotency and concurrent cancellation/expiration release stock exactly once', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const game = await product(t, 5);
+
+  const owner = await buyer(ids);
+  const other = await buyer(ids);
+  await commerce(owner, addOperation, { id: game.id, qty: 2 });
+  const cart = (await commerce(owner, quoteOperation)).data.myCart;
+  const args = checkoutArgs(cart);
+  const responses = await Promise.all(
+    Array.from({ length: 4 }, () => commerce(owner, checkoutOperation, args)),
+  );
+  const order = responses[0].data.createOrder;
+  assert.equal(order.status, 'PENDING_PAYMENT');
+  assert.ok(
+    responses.every((result) => result.data.createOrder.id === order.id),
+  );
+  assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 1);
+  assert.equal(
+    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
+    3,
+  );
+  assert.equal(
+    errorCode(
+      await commerce(owner, checkoutOperation, {
+        ...args,
+        phone: '+84 912 345 679',
+      }),
+    ),
+    'CONFLICT',
+  );
+  assert.deepEqual(
+    (await commerce(owner, quoteOperation)).data.myCart.items,
+    [],
+  );
+  assert.equal(
+    errorCode(await commerce(other, cancelOperation, { id: order.id })),
+    'NOT_FOUND',
+  );
+  await prisma.order.update({
+    where: { id: order.id },
+    data: { reservationExpiresAt: new Date(0) },
+  });
+  const { execFile } = require('node:child_process');
+  const { promisify } = require('node:util');
+  const expireInNewProcess = () =>
+    promisify(execFile)(process.execPath, [
+      require.resolve('../src/services/expireOrders'),
+    ]);
+  const [cancelled] = await Promise.all([
+    commerce(owner, cancelOperation, { id: order.id }),
+    expireInNewProcess(),
+    createOrderService(prisma).expire(),
+  ]);
+  assert.equal(cancelled.data.cancelOrder.status, 'PAYMENT_EXPIRED');
+  assert.equal(
+    (await commerce(owner, cancelOperation, { id: order.id })).data.cancelOrder
+      .status,
+    'PAYMENT_EXPIRED',
+  );
+  assert.equal(
+    (await expireInNewProcess()).stdout.trim(),
+    '{"event":"order.expiration_complete","count":0}',
+  );
+  assert.equal(
+    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
+    5,
+  );
+  await commerce(owner, addOperation, { id: game.id, qty: 1 });
+  const nextCart = (await commerce(owner, quoteOperation)).data.myCart;
+  const next = (
+    await commerce(owner, checkoutOperation, checkoutArgs(nextCart))
+  ).data.createOrder;
+  const cancels = await Promise.all([
+    commerce(owner, cancelOperation, { id: next.id }),
+    commerce(owner, cancelOperation, { id: next.id }),
+  ]);
+  assert.ok(
+    cancels.every((result) => result.data.cancelOrder.status === 'CANCELLED'),
+  );
+  assert.equal(
+    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
+    5,
+  );
+});
+
+test('20 independent buyers compete for 5 units without overselling or orphan reservations', async (t) => {
+  const api = await startServer({
+    jwtSecret: process.env.JWT_SECRET,
+    port: 0,
+    origins: ['http://127.0.0.1:3001'],
+  });
+  t.after(() => api.stop());
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const game = await product(t, 5);
+  const bcrypt = require('bcrypt');
+  const password = randomUUID();
+  const hash = await bcrypt.hash(password, 10);
+  const owners = await Promise.all(
+    Array.from({ length: 20 }, async () => {
+      const user = await prisma.user.create({
+        data: {
+          email: `buyer-${randomUUID()}@example.invalid`,
+          name: 'Synthetic buyer',
+          password: hash,
+        },
+      });
+      ids.push(user.id);
+      return user;
+    }),
+  );
+  const buyers = await Promise.all(
+    owners.map(async (user) => {
+      const login = await request(
+        loginOperation,
+        { email: user.email, password },
+        undefined,
+        {},
+        api.url,
+      );
+      assert.equal(login.body.errors, undefined);
+      const candidate = { id: user.id, cookie: login.cookie, url: api.url };
+      assert.equal(
+        (await commerce(candidate, addOperation, { id: game.id, qty: 1 }))
+          .errors,
+        undefined,
+      );
+      const cart = (await commerce(candidate, quoteOperation)).data.myCart;
+      return { candidate, args: checkoutArgs(cart) };
+    }),
+  );
+  const orders = await Promise.all(
+    buyers.map(({ candidate, args }) =>
+      commerce(candidate, checkoutOperation, args),
+    ),
+  );
+  const successful = orders.filter((result) => result.data?.createOrder);
+  const rejected = orders.filter(
+    (result) => errorCode(result) === 'OUT_OF_STOCK',
+  );
+  const stored = await prisma.order.findMany({
+    where: { userId: { in: ids } },
+    include: { items: true },
+  });
+  const remaining = (await prisma.game.findUnique({ where: { id: game.id } }))
+    .stockQuantity;
+  const reserved = stored.reduce(
+    (total, order) =>
+      total + order.items.reduce((sum, line) => sum + line.quantity, 0),
+    0,
+  );
+  const duplicates =
+    stored.length - new Set(stored.map((order) => order.userId)).size;
+  const orphans = stored.filter(
+    (order) => order.items.length !== 1 || !order.reservationExpiresAt,
+  ).length;
+  assert.deepEqual(
+    [
+      successful.length,
+      rejected.length,
+      reserved,
+      remaining,
+      duplicates,
+      orphans,
+    ],
+    [5, 15, 5, 0, 0, 0],
+  );
+  assert.equal(await prisma.cartItem.count({ where: { gameId: game.id } }), 15);
+  t.diagnostic(
+    JSON.stringify({
+      initialStock: 5,
+      requests: 20,
+      successful: successful.length,
+      rejected: rejected.length,
+      reserved,
+      remaining,
+      duplicates,
+      orphans,
+    }),
+  );
+});
+
+test('PostgreSQL deadlock returns a controlled conflict and rolls back the losing write', async (t) => {
+  const { transaction } = require('../src/services/commerce');
+  const first = await product(t, 5);
+  const second = await product(t, 5);
+  let entered = 0;
+  let unblock;
+  const bothLocked = new Promise((resolve) => {
+    unblock = resolve;
+  });
+
+  const competingWrite = (own, other) =>
+    transaction(prisma, async (tx) => {
+      await tx.game.update({
+        where: { id: own },
+        data: { stockQuantity: { increment: 1 } },
+      });
+      entered += 1;
+      if (entered === 2) unblock();
+      await bothLocked;
+      await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${other} FOR UPDATE`;
+    });
+
+  const results = await Promise.allSettled([
+    competingWrite(first.id, second.id),
+    competingWrite(second.id, first.id),
+  ]);
+  assert.equal(
+    results.filter((result) => result.status === 'fulfilled').length,
+    1,
+  );
+  assert.equal(
+    results.find((result) => result.status === 'rejected')?.reason.code,
+    'CONFLICT',
+  );
+  const stocks = await prisma.game.findMany({
+    where: { id: { in: [first.id, second.id] } },
+    orderBy: { stockQuantity: 'asc' },
+  });
+  assert.deepEqual(
+    stocks.map((game) => game.stockQuantity),
+    [5, 6],
   );
 });

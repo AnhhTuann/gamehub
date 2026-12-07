@@ -10,9 +10,8 @@ import { BrandLogo } from '../common/BrandLogo';
 
 export const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const cart = useCartStore((state) => state.cart);
+  const cartCount = useCartStore(state => state.snapshot?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0);
   const openCart = useCartStore((state) => state.openCart);
-  const cartCount = cart.length;
   const { toggleTheme, isDark } = useTheme();
   const { status, user } = useAuthStore();
   const isLoggedIn = status === 'AUTHENTICATED';
@@ -58,13 +57,6 @@ export const Navbar = () => {
 
   return (
     <>
-      {/* Announcement bar — dark with glowing pink text */}
-      <div className="bg-[#191a21] text-center text-xs font-medium py-2.5 tracking-wide border-b border-[var(--border-primary)]">
-        <span className="text-[var(--neon-pink)]" style={{ textShadow: '0 0 10px rgba(255,121,198,0.5)' }}>
-          ⚡ FREE SHIPPING ON ORDERS OVER $50 — USE CODE: <span className="font-bold">DRACULA25</span> ⚡
-        </span>
-      </div>
-
       <nav className="sticky top-0 z-50 bg-theme-elevated border-b border-[var(--border-primary)] backdrop-blur-md transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
           {/* Left: Mobile menu + Logo */}
@@ -145,7 +137,7 @@ export const Navbar = () => {
 
             {/* Cart button with Dracula badge */}
             <button 
-              onClick={openCart}
+              aria-label={`Cart, ${cartCount} items`} onClick={openCart}
               className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
             >
               <ShoppingBag className="w-5 h-5" />

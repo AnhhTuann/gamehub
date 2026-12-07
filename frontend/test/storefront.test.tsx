@@ -22,7 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  useCartStore.getState().clearCart();
+  useAuthStore.setState({ ...anonymousSession, status: 'ANONYMOUS' });
   useCartStore.getState().closeCart();
   vi.unstubAllGlobals();
 });
@@ -62,15 +62,12 @@ test('Shop shows loading and then an empty catalog with an external fixture', as
   expect(await screen.findByText('NO GAMES FOUND')).toBeTruthy();
 });
 
-test('Zustand cart keeps one line and removes it by game id', () => {
-  const game = { id: 'fixture', title: 'Fixture', price: 12.5 };
-  const { addToCart, removeFromCart, cartTotal } = useCartStore.getState();
-  addToCart(game);
-  addToCart(game);
-  expect(cartTotal()).toBe(12.5);
+test('guest cart has no local purchase state or mutation', async () => {
+  useAuthStore.setState({ ...anonymousSession, status: 'ANONYMOUS' });
+  await useCartStore.getState().addToCart('fixture');
+  expect(useCartStore.getState().snapshot).toBeNull();
   expect(useCartStore.getState().isDrawerOpen).toBe(true);
-  removeFromCart(game.id);
-  expect(cartTotal()).toBe(0);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('legacy storage is cleared and does not authorize the admin route', async () => {

@@ -26,3 +26,10 @@
 - Session cookie HttpOnly có thể thu hồi, role registry và kiểm tra ownership ở GraphQL.
 - Frontend hợp nhất Zustand auth, đăng nhập thật và bảo vệ route.
 - Migration AuthSession additive và kiểm thử browser với backend thật.
+
+## V0.2.0C
+
+- Khắc phục DT-10 bằng migration Cart owner unique, line unique và giới hạn quantity.
+- Đồng bộ Zustand với giỏ PostgreSQL và catalog định danh qua Game.id.
+- Thêm checkout theo quote server, PENDING_PAYMENT, idempotency và release tồn kho khi hủy hoặc hết hạn.
+- Portal hiển thị order thật và tình trạng reservation. Payment và key delivery chờ milestone tương ứng.

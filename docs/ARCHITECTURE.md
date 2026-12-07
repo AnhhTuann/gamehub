@@ -15,3 +15,7 @@ Giữ React, GraphQL, Prisma và hai desktop client. API kiểm tra phiên, quy�
 ## V0.2.0B
 
 GraphQL context xác minh AuthSession/active User, resolver gọi registry permission và module account scope. Web dùng Zustand in-memory và cookie HttpOnly. [Sơ đồ Before/After](AUTHENTICATION.md)
+
+## V0.2.0C
+
+Catalog PostgreSQL xác nhận Game.id, giá và stock. RAWG và CheapShark cung cấp metadata hoặc deal ngoài. Cart Service serialize cập nhật theo owner qua shared Prisma client. Order Service giữ stock, ghi snapshot và clear cart trong một transaction. Zustand chiếu cùng giỏ server cho tất cả caller. [Sơ đồ Before/After](CART.md)

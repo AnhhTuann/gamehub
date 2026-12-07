@@ -5,7 +5,7 @@ GameHub phát triển từ đồ án OmniWear thành cửa hàng game kỹ thu�
 | Phân hệ | Stack | Hiện trạng |
 |---|---|---|
 | Web | React, TypeScript, Vite, Tailwind, Apollo Client | Chạy local. Một số màn hình dùng dữ liệu mẫu |
-| API và dữ liệu | Express, Apollo Server, Prisma, PostgreSQL | Đọc catalog đã xác minh. Phân quyền, thanh toán và cấp key còn lỗi hoặc chưa triển khai |
+| API và dữ liệu | Express, Apollo Server, Prisma, PostgreSQL | Catalog, phiên, phân quyền, giỏ và giữ hàng đã xác minh. Thanh toán và cấp key chờ V0.5.0 |
 | Kho và vận hành | WPF trên .NET 8 và WinForms trên .NET 10 | Giữ nguyên mã nguồn. Cần kiểm thử trên Windows |
 
 - [Chạy local](docs/DEVELOPMENT.md)
@@ -24,3 +24,7 @@ Dùng Node theo `.nvmrc`, npm 10.9.11 và Docker Compose. Chạy `npm run doctor
 API dùng Apollo Server 5 và Express 5. Health kiểm tra HTTP và PostgreSQL riêng. Các thao tác quản trị và ghi đơn/giỏ chưa an toàn đang khóa theo [GraphQL contract](docs/GRAPHQL_CONTRACT.md). [Milestone](docs/milestones/V0.2.0.md)
 
 V0.2.0B dùng phiên browser thật và role policy phía server. Xem [Authentication](docs/AUTHENTICATION.md), [RBAC](docs/RBAC.md) và [Migration runbook](docs/AUTH_SESSION_MIGRATION.md).
+
+## V0.2.0C
+
+Đăng nhập để dùng giỏ PostgreSQL. Checkout tạo đơn PENDING_PAYMENT và giữ hàng 15 phút. Portal xem và hủy đơn. Xem [giỏ hàng](docs/CART.md), [vòng đời đơn](docs/ORDER_LIFECYCLE.md) và [preflight trước migration](docs/COMMERCE_MIGRATION_PREFLIGHT.md).

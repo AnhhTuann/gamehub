@@ -35,3 +35,5 @@ Bcrypt cost 10 và xác thực password bằng compare được ghi nhận trong
 Apollo Server 5 và Express 5 đã thay các phiên bản tại baseline. Audit sau thay đổi ghi 0 Critical. Một High trên `@graphql-tools/utils` vẫn mở và được phân tích riêng. Backend khóa thao tác quản trị và checkout khi chưa có policy và kiểm tra thanh toán. Xem [dependency audit](audits/V0.2.0A_DEPENDENCIES.md) và [trạng thái GH-01 đến GH-14](SECURITY_TRACKING.md).
 
 V0.2.0B dùng opaque cookie session, kiểm tra role hiện hành, CSRF origin và kiểm thử data isolation. Giao dịch vẫn khóa tới C. [Security tracking](SECURITY_TRACKING.md)
+
+V0.2.0C bảo vệ cart và order bằng owner binding, quote server, idempotency và conditional stock update. Giữ lịch sử SUCCESS dưới dạng UNVERIFIED. Checkout và Portal dùng kết quả API thật, với payment và key delivery hiện chưa khả dụng. [Bằng chứng](audits/V0.2.0C_COMMERCE_INTEGRITY.md)

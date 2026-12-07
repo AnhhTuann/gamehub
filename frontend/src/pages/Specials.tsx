@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingCart, Tag, Clock } from 'lucide-react';
-import { useCartStore } from '../store/useCartStore';
 import { ProductCard } from '../components/common/ProductCard';
 
 interface Deal {
@@ -35,7 +34,6 @@ export const Specials = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isOfflineMode, setIsOfflineMode] = useState(false);
-  const { addToCart } = useCartStore();
 
   useEffect(() => {
     const fetchDeals = async () => {
@@ -71,12 +69,12 @@ export const Specials = () => {
             Special Deals
           </h1>
           <p className="text-gamehub-purple text-sm md:text-base max-w-2xl font-medium tracking-wider mb-2">
-            Grab these top-rated titles before the countdown ends. Epic savings await!
+            External deals from CheapShark. Prices and availability are set by each retailer.
           </p>
           {isOfflineMode && (
             <div className="bg-red-500/20 border border-red-500 text-red-500 px-4 py-2 rounded-md text-xs font-bold tracking-widest mt-2 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              API RATE LIMIT EXCEEDED. SHOWING OFFLINE CACHED DEALS.
+              LIVE DEALS UNAVAILABLE. SHOWING SAMPLE DEALS.
             </div>
           )}
         </div>
@@ -107,6 +105,12 @@ export const Specials = () => {
               return (
                 <div key={deal.dealID} className="relative group">
                   <ProductCard product={mappedGame} imageAspect="steam" />
+                  {!isOfflineMode && <a
+                    className="text-sm underline text-gamehub-purple"
+                    href={`https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(deal.dealID)}`}
+                    target="_blank" rel="noreferrer">
+                    View external deal · ${deal.salePrice}
+                  </a>}
                   {/* Discount Badge on top of ProductCard */}
                   <div className="absolute top-2 left-2 z-30 bg-[#ff5555] text-white text-xs font-bold px-2 py-1 rounded-md shadow-lg flex items-center gap-1 pointer-events-none">
                     <Tag className="w-3 h-3" />

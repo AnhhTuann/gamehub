@@ -16,3 +16,7 @@
 | Tạm khóa ghi giao dịch/quản trị và chuẩn hóa trạng thái legacy lúc đọc | Quyền và payment verification có gate riêng. Giữ lịch sử order trong DB | Mở từng operation sau regression test ở B/C |
 
 | Opaque browser cookie và AuthSession | Thu hồi tại server, giảm lưu credential Javascript và giữ role hiện hành | Restore additive migration trên bản sao, cấp lại session, duy trì fail-closed |
+
+## V0.2.0C
+
+Giỏ yêu cầu tài khoản. Dataset trùng hoặc mất owner bị chặn migration. Game.id xác nhận product. Giá lấy từ DB và tính minor units, giữ số Float lịch sử cho đến migration currency. Pending order giữ hàng 15 phút qua Order và OrderItem. Hủy và expire dùng cùng transaction lock. Idempotency key lưu cùng đơn, phục vụ phát lại sau mất response. [Lifecycle](ORDER_LIFECYCLE.md)

@@ -69,7 +69,7 @@ interface Order {
   date: string;
   total: number;
   status: 'COMPLETED' | 'PENDING' | 'REFUNDED';
-  gamesList: { title: string; price: number; code: string; coverGradient: string }[];
+  gamesList: { title: string; price: number; coverGradient: string }[];
 }
 
 const INITIAL_ORDERS: Order[] = [
@@ -80,8 +80,8 @@ const INITIAL_ORDERS: Order[] = [
     total: 34.98,
     status: 'COMPLETED',
     gamesList: [
-      { title: 'Chrono Trigger Reborn', price: 14.99, code: 'CHRO-TRIG-NEO9-9381', coverGradient: 'from-[#bd93f9] to-[#ff79c6]' },
-      { title: 'Super Mario World 8-Bit', price: 19.99, code: 'MARI-WORL-EMU9-8802', coverGradient: 'from-[#50fa7b] to-[#8be9fd]' }
+      { title: 'Chrono Trigger Reborn', price: 14.99, coverGradient: 'from-[#bd93f9] to-[#ff79c6]' },
+      { title: 'Super Mario World 8-Bit', price: 19.99, coverGradient: 'from-[#50fa7b] to-[#8be9fd]' }
     ]
   },
   {
@@ -91,7 +91,7 @@ const INITIAL_ORDERS: Order[] = [
     total: 9.99,
     status: 'COMPLETED',
     gamesList: [
-      { title: 'Street Fighter II: Turbo', price: 9.99, code: 'STRF-TURB-CODE-7761', coverGradient: 'from-[#ff5555] to-[#ffb86c]' }
+      { title: 'Street Fighter II: Turbo', price: 9.99, coverGradient: 'from-[#ff5555] to-[#ffb86c]' }
     ]
   },
   {
@@ -101,7 +101,7 @@ const INITIAL_ORDERS: Order[] = [
     total: 29.99,
     status: 'PENDING',
     gamesList: [
-      { title: 'Metroid Prime: Retro Edition', price: 29.99, code: 'PENDING-GENERATION-KEY', coverGradient: 'from-[#ffb86c] to-[#ff5555]' }
+      { title: 'Metroid Prime: Retro Edition', price: 29.99, coverGradient: 'from-[#ffb86c] to-[#ff5555]' }
     ]
   },
   {
@@ -111,8 +111,8 @@ const INITIAL_ORDERS: Order[] = [
     total: 31.98,
     status: 'REFUNDED',
     gamesList: [
-      { title: 'Castlevania: Symphony', price: 15.99, code: 'VOID-REFUNDED-KEY-0091', coverGradient: 'from-[#8be9fd] to-[#bd93f9]' },
-      { title: 'Castlevania: Symphony', price: 15.99, code: 'VOID-REFUNDED-KEY-0092', coverGradient: 'from-[#8be9fd] to-[#bd93f9]' }
+      { title: 'Castlevania: Symphony', price: 15.99, coverGradient: 'from-[#8be9fd] to-[#bd93f9]' },
+      { title: 'Castlevania: Symphony', price: 15.99, coverGradient: 'from-[#8be9fd] to-[#bd93f9]' }
     ]
   },
   {
@@ -122,7 +122,7 @@ const INITIAL_ORDERS: Order[] = [
     total: 14.99,
     status: 'COMPLETED',
     gamesList: [
-      { title: 'Chrono Trigger Reborn', price: 14.99, code: 'CHRO-TRIG-NEO9-9382', coverGradient: 'from-[#bd93f9] to-[#ff79c6]' }
+      { title: 'Chrono Trigger Reborn', price: 14.99, coverGradient: 'from-[#bd93f9] to-[#ff79c6]' }
     ]
   },
   {
@@ -132,7 +132,7 @@ const INITIAL_ORDERS: Order[] = [
     total: 9.99,
     status: 'PENDING',
     gamesList: [
-      { title: 'Street Fighter II: Turbo', price: 9.99, code: 'PENDING-GENERATION-KEY', coverGradient: 'from-[#ff5555] to-[#ffb86c]' }
+      { title: 'Street Fighter II: Turbo', price: 9.99, coverGradient: 'from-[#ff5555] to-[#ffb86c]' }
     ]
   }
 ];
@@ -144,7 +144,7 @@ export const Admin = () => {
   const [searchQuery, setSearchQuery] = useState('');
   
   // Orders page state
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [orders] = useState<Order[]>(INITIAL_ORDERS);
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -166,15 +166,6 @@ export const Admin = () => {
   const [formStock, setFormStock] = useState<number>(0);
   const [restockAmount, setRestockAmount] = useState<number>(0);
 
-  // Utility for Generating CD-Keys
-  const generateCDKeys = (quantity: number) => {
-    const keys = [];
-    for (let i = 0; i < quantity; i++) {
-      keys.push(`GHUB-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`);
-    }
-    return keys;
-  };
-
   // Handlers
   const handleOpenAdd = () => {
     setFormTitle('');
@@ -190,10 +181,6 @@ export const Admin = () => {
     e.preventDefault();
     if (!formTitle || !formCategory || !formPrice) return;
     
-    if (formStock > 0) {
-      console.log(`Generating ${formStock} random CD-Keys for ${formTitle}...`, generateCDKeys(formStock));
-    }
-
     const newGame: Game = {
       id: Date.now().toString(),
       title: formTitle,
@@ -220,7 +207,6 @@ export const Admin = () => {
     e.preventDefault();
     if (!selectedGame || restockAmount <= 0) return;
     
-    console.log(`Generating ${restockAmount} random CD-Keys for ${selectedGame.title}...`, generateCDKeys(restockAmount));
 
     setGames(games.map(g => g.id === selectedGame.id ? {
       ...g,
@@ -269,60 +255,6 @@ export const Admin = () => {
     setGames(games.filter(g => g.id !== selectedGame.id));
     setIsDeleteOpen(false);
     setSelectedGame(null);
-  };
-
-  const handleGenerateKeys = (orderId: string) => {
-    setOrders(orders.map(o => {
-      if (o.id === orderId) {
-        return {
-          ...o,
-          status: 'COMPLETED' as const,
-          gamesList: o.gamesList.map(g => ({
-            ...g,
-            code: `${g.title.substring(0, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`
-          }))
-        };
-      }
-      return o;
-    }));
-    setSelectedOrder(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: 'COMPLETED',
-        gamesList: prev.gamesList.map(g => ({
-          ...g,
-          code: `${g.title.substring(0, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`
-        }))
-      };
-    });
-  };
-
-  const handleRefundOrder = (orderId: string) => {
-    setOrders(orders.map(o => {
-      if (o.id === orderId) {
-        return {
-          ...o,
-          status: 'REFUNDED' as const,
-          gamesList: o.gamesList.map(g => ({
-            ...g,
-            code: `VOID-REFUNDED-KEY-${Math.floor(1000 + Math.random() * 9000)}`
-          }))
-        };
-      }
-      return o;
-    }));
-    setSelectedOrder(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: 'REFUNDED',
-        gamesList: prev.gamesList.map(g => ({
-          ...g,
-          code: `VOID-REFUNDED-KEY-${Math.floor(1000 + Math.random() * 9000)}`
-        }))
-      };
-    });
   };
 
   const filteredGames = games.filter(game => 
@@ -1524,27 +1456,7 @@ export const Admin = () => {
                             Price: ${g.price.toFixed(2)}
                           </span>
                           
-                          {/* Key container */}
-                          <div className="flex items-center gap-2 mt-1.5">
-                            <span className={`text-[10px] font-mono tracking-wider px-2 py-1 rounded select-all flex-1 text-center truncate
-                              ${selectedOrder.status === 'REFUNDED' 
-                                ? 'bg-[#ff5555]/15 text-[#ff5555] line-through border border-[#ff5555]/30' 
-                                : selectedOrder.status === 'PENDING'
-                                ? 'bg-[#ffb86c]/10 text-[#ffb86c]/70 border border-[#ffb86c]/20'
-                                : 'bg-[#191a21] text-[#50fa7b] border border-[#50fa7b]/20 shadow-[0_0_8px_rgba(80,250,123,0.15)]'
-                              }`}>
-                              {g.code}
-                            </span>
-                            {selectedOrder.status === 'COMPLETED' && (
-                              <button
-                                type="button"
-                                onClick={() => navigator.clipboard.writeText(g.code)}
-                                className="px-2 py-1 bg-[#44475a] border border-[#6272a4]/40 hover:border-[#50fa7b] hover:text-[#50fa7b] rounded text-[9px] font-bold text-[#bfc5d6] transition-colors active:scale-90"
-                              >
-                                COPY
-                              </button>
-                            )}
-                          </div>
+                          <p className="text-xs text-[#6272a4]">Key delivery unavailable</p>
                         </div>
                       </div>
                     ))}
@@ -1566,26 +1478,6 @@ export const Admin = () => {
                     CLOSE WINDOW
                   </button>
 
-                  {/* Actions depending on state */}
-                  {selectedOrder.status === 'PENDING' && (
-                    <button
-                      type="button"
-                      onClick={() => handleGenerateKeys(selectedOrder.id)}
-                      className="flex-1 py-2.5 bg-[#50fa7b] hover:bg-[#8be9fd] text-[#282a36] text-xs font-bold rounded tracking-wider shadow-[0_4px_12px_rgba(80,250,123,0.25)] transition-colors uppercase"
-                    >
-                      GENERATE KEYS
-                    </button>
-                  )}
-
-                  {selectedOrder.status === 'COMPLETED' && (
-                    <button
-                      type="button"
-                      onClick={() => handleRefundOrder(selectedOrder.id)}
-                      className="flex-1 py-2.5 bg-[#ff5555] hover:bg-[#ff79c6] text-[#282a36] text-xs font-bold rounded tracking-wider shadow-[0_4px_12px_rgba(255,85,85,0.25)] transition-colors uppercase"
-                    >
-                      REFUND ORDER
-                    </button>
-                  )}
                 </div>
 
               </div>

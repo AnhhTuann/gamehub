@@ -1,34 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Heart, 
-  MapPin, 
-  Settings, 
-  CheckCircle2, 
-  Truck, 
-  Box, 
-  Clock, 
-  Home,
-  Menu,
-  X,
-  LogOut,
-  CreditCard,
-  ChevronRight,
-  Bell
-} from 'lucide-react';
-import { useQuery } from '@apollo/client';
+import { LayoutDashboard, Package, Heart, MapPin, Settings, Menu, X, LogOut } from 'lucide-react';
+import { useMutation, useQuery } from '@apollo/client';
 import { expireSession, isUnauthenticated, signOut } from '../services/session';
-import { MY_ORDERS } from '../graphql/mutations';
-import { ProductCard } from '../components/common/ProductCard';
+import { CANCEL_ORDER, MY_ORDERS } from '../graphql/mutations';
+import { useAuthStore } from '../store/useAuthStore';
+import { commerceError, type OrderSummary } from '../store/useCartStore';
 
-const STEPS = [
-  { id: 1, label: 'Payment Confirmed', icon: CheckCircle2, status: 'completed', date: 'May 25, 10:00 AM' },
-  { id: 2, label: 'Generating License', icon: Box, status: 'completed', date: 'May 25, 10:01 AM' },
-  { id: 3, label: 'Code Delivered', icon: CheckCircle2, status: 'completed', date: 'May 25, 10:01 AM' },
-];
+interface PortalOrder extends OrderSummary {
+  createdAt: string;
+  items: { id: string; quantity: number; price: number; game: { title: string; image?: string } }[];
+}
 
 export const CustomerPortal = () => {
   const [activeTab, setActiveTab] = useState('Order History & Tracking');
@@ -46,40 +28,30 @@ export const CustomerPortal = () => {
     { id: 'Settings', icon: Settings },
   ];
 
-  const MOCK_WISHLIST = [
-    {
-      id: "w1",
-      rawgId: 101,
-      title: "Cyber Neon 2077",
-      price: 59.99,
-      image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80",
-      rating: 4.8,
-      released: "2024-10-12",
-      genre: { name: "Action", slug: "action" }
-    },
-    {
-      id: "w2",
-      rawgId: 102,
-      title: "Vampire's Requiem",
-      price: 29.99,
-      image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80",
-      rating: 4.5,
-      released: "2023-05-20",
-      genre: { name: "RPG", slug: "rpg" }
-    }
-  ];
-
-  const [wishlistItems, setWishlistItems] = useState<any[]>(MOCK_WISHLIST);
-
-  const handleRemoveWishlist = (id: string) => {
-    setWishlistItems(prev => prev.filter(item => item.id !== id));
-  };
-
-  const { data, loading, error } = useQuery(MY_ORDERS, {
+  const accountId = useAuthStore(state => state.user?.id);
+  const context = { headers: { 'X-GameHub-Account': accountId }, queryDeduplication: false };
+  const { data, loading, error, refetch } = useQuery<{ myOrders: PortalOrder[] }>(MY_ORDERS, {
     fetchPolicy: 'no-cache',
-    onError: (error) => { if (isUnauthenticated(error)) expireSession(); },
+    context,
+    onError: error => {
+      if (useAuthStore.getState().user?.id === accountId && isUnauthenticated(error)) expireSession();
+    },
   });
-  const orders = data?.myOrders || [];
+  const [cancel, { loading: cancelling }] = useMutation(CANCEL_ORDER);
+  const [cancelError, setCancelError] = useState<string>();
+  const orders = data?.myOrders ?? [];
+
+  async function cancelOrder(id: string) {
+    setCancelError(undefined);
+    try {
+      await cancel({ variables: { id }, fetchPolicy: 'no-cache', context });
+      if (useAuthStore.getState().user?.id === accountId) await refetch();
+    } catch (error) {
+      if (useAuthStore.getState().user?.id !== accountId) return;
+      if (isUnauthenticated(error)) expireSession();
+      else setCancelError(commerceError(error));
+    }
+  }
 
   const renderOrders = () => {
     if (loading) return <div className="text-white text-center py-20 font-pixel">LOADING ORDERS...</div>;
@@ -98,33 +70,36 @@ export const CustomerPortal = () => {
         </h2>
       </div>
 
-      {orders.map((order: any) => (
+      {cancelError && <p role="alert">{cancelError}</p>}
+      {orders.map((order) => (
       <div key={order.id} className="bg-zinc-900 border border-zinc-800 rounded-none overflow-hidden hover:border-zinc-700 transition-colors duration-300">
         {/* Header */}
         <div className="p-6 md:p-8 border-b border-zinc-800/80 bg-zinc-900/50 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-6 md:gap-12 text-sm">
             <div className="flex flex-col gap-1">
               <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Order ID</span>
-              <span className="text-white font-mono text-base font-bold tracking-widest">#{order.id.slice(-6).toUpperCase()}</span>
+              <span className="text-white font-mono text-base font-bold break-all">{order.id}</span>
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Date Placed</span>
-              <span className="text-zinc-300 font-medium">{new Date(parseInt(order.createdAt)).toLocaleDateString()}</span>
+              <span className="text-zinc-300 font-medium">{new Date(/^\d+$/.test(order.createdAt) ? Number(order.createdAt) : order.createdAt).toLocaleString()}</span>
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Total Amount</span>
-              <span className="text-white font-bold tracking-wider">${order.totalAmount.toFixed(2)}</span>
+              <span className="text-white font-bold tracking-wider">{order.totalAmount.toFixed(2)} catalog units</span>
             </div>
           </div>
-          <button className="bg-[var(--accent)] text-black font-bold uppercase tracking-wider text-xs px-8 py-3 hover:bg-[var(--accent-hover)] transition-colors duration-300">
-            Download Invoice
-          </button>
+          {order.status === 'PENDING_PAYMENT' && <button
+            onClick={() => void cancelOrder(order.id)} disabled={cancelling}
+            className="bg-[var(--accent)] text-black font-bold px-5 py-2 disabled:opacity-50">
+            Cancel order
+          </button>}
         </div>
 
-        {/* Product Details & Activation Code Info */}
+        {/* Product details and reservation status */}
         <div className="p-6 md:p-8 flex flex-col xl:flex-row gap-8 xl:gap-12 relative bg-zinc-900/10">
           <div className="flex-1 flex flex-col gap-6">
-            {order.items.map((item: any) => (
+            {order.items.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row gap-6">
                 <div className="w-24 sm:w-32 shrink-0 aspect-video bg-zinc-800 border border-zinc-800 block overflow-hidden group">
                   <img src={item.game.image || 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&q=80'} alt={item.game.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
@@ -134,74 +109,24 @@ export const CustomerPortal = () => {
                     {item.game.title}
                   </span>
                   <div className="flex flex-col gap-1.5 mt-2">
-                    <span className="text-zinc-500 text-xs font-semibold uppercase tracking-wider">Format: <span className="text-zinc-300 font-medium ml-2 tracking-normal capitalize">Digital License</span></span>
-                    <span className="text-zinc-500 text-xs font-semibold uppercase tracking-wider">Status: <span className="text-emerald-400 font-medium ml-2 tracking-normal capitalize">{order.status}</span></span>
+                    <span className="text-zinc-300">Quantity {item.quantity} · {item.price.toFixed(2)} per unit</span>
                   </div>
                 </div>
               </div>
             ))}
           </div>
           
-          <div className="w-full xl:w-96 bg-[#0A0A0A]/50 border border-[var(--border-primary)] p-6 flex flex-col gap-5 rounded-md h-fit">
-             <h4 className="text-[var(--accent)] font-pixel text-xs tracking-wider border-b border-zinc-800/80 pb-3">ACTIVATION KEY</h4>
-             <div className="flex flex-col gap-3.5 text-sm mt-1">
-               <div className="bg-zinc-900 p-4 border border-zinc-800 rounded flex items-center justify-center cursor-pointer hover:border-[var(--accent)] transition-all group">
-                 <span className="text-emerald-400 font-mono text-lg tracking-widest font-bold group-hover:text-emerald-300">
-                   {order.id.slice(-4).toUpperCase()}-{Math.random().toString(36).substring(2, 6).toUpperCase()}-{Math.random().toString(36).substring(2, 6).toUpperCase()}
-                 </span>
-               </div>
-               <p className="text-zinc-500 text-xs text-center">Click to reveal your product code</p>
-             </div>
-             <button className="mt-2 text-xs font-bold uppercase tracking-widest text-[var(--text-primary)] hover:text-[var(--accent)] bg-[var(--bg-tertiary)] py-3 rounded transition-colors flex items-center justify-center gap-2">
-               Redeem on Steam
-             </button>
+          <div className="w-full xl:w-96 border border-[var(--border-primary)] p-6 rounded-md h-fit">
+            <p className="font-bold">{order.status}</p>
+            {order.status === 'PENDING_PAYMENT' && order.reservationExpiresAt &&
+              <p>Reservation expires {new Date(order.reservationExpiresAt).toLocaleString()}.</p>}
+            <p>Payments and license delivery are currently unavailable.</p>
           </div>
         </div>
       </div>
       ))}
     </div>
   )};
-
-  const renderWishlist = () => (
-    <div className="flex flex-col gap-8 animate-in fade-in duration-500">
-      <div className="flex items-center justify-between border-b border-[var(--border-primary)] pb-4 mb-4">
-        <h2 className="font-pixel text-lg md:text-xl text-[var(--text-primary)] tracking-wider">
-          YOUR WISHLIST
-        </h2>
-        <span className="text-[var(--text-muted)] font-medium tracking-wide text-xs uppercase">{wishlistItems.length} GAMES SAVED</span>
-      </div>
-      
-      {wishlistItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center min-h-[300px] bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-lg p-12 text-center relative overflow-hidden" style={{ boxShadow: '4px 4px 0 0 var(--card-shadow)' }}>
-          <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,0,0,0.02)_2px,rgba(0,0,0,0.02)_4px)] pointer-events-none opacity-50" />
-          
-          <div className="w-24 h-24 flex items-center justify-center bg-[var(--bg-tertiary)] border-2 border-[var(--border-primary)] rounded-full mb-6 relative z-10" style={{ boxShadow: '0 0 15px rgba(98, 114, 164, 0.2)' }}>
-            <span className="text-5xl opacity-80 grayscale">💔</span>
-          </div>
-          <p className="text-[var(--text-secondary)] font-sans text-base mb-8 relative z-10 font-medium">
-            Your wishlist is empty, Player 1. Go explore the catalog.
-          </p>
-          <Link 
-            to="/shop" 
-            className="relative z-10 bg-[var(--accent)] text-black font-pixel text-xs tracking-widest px-8 py-4 rounded hover:bg-[var(--neon-pink)] hover:-translate-y-1 transition-all duration-300"
-            style={{ boxShadow: '4px 4px 0 0 rgba(0,0,0,0.5)' }}
-          >
-            BROWSE GAMES
-          </Link>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 gap-y-12">
-          {wishlistItems.map(product => (
-            <ProductCard 
-              key={product.id} 
-              product={product} 
-              onRemove={handleRemoveWishlist}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
 
   return (
     <div className="bg-[var(--bg-primary)] flex flex-col font-sans w-full max-w-[100vw] overflow-x-hidden min-h-[80vh]">
@@ -284,7 +209,7 @@ export const CustomerPortal = () => {
               className="w-full"
             >
               {activeTab === 'Order History & Tracking' && renderOrders()}
-              {activeTab === 'Wishlist' && renderWishlist()}
+              {activeTab === 'Wishlist' && <p>Wishlist is currently unavailable.</p>}
               {activeTab !== 'Order History & Tracking' && activeTab !== 'Wishlist' && (
                 <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-12 text-center flex flex-col items-center justify-center min-h-[400px] rounded-lg relative overflow-hidden" style={{ boxShadow: '4px 4px 0 0 var(--card-shadow)' }}>
                   {/* Subtle scanline overlay */}
@@ -296,10 +221,10 @@ export const CustomerPortal = () => {
                   </div>
                   
                   <h3 className="font-pixel text-lg md:text-xl text-[var(--accent)] mb-4 tracking-wider uppercase relative z-10">
-                    WELCOME BACK, PLAYER 1.
+                    Currently unavailable
                   </h3>
                   <p className="text-[var(--text-secondary)] max-w-md text-sm leading-relaxed relative z-10 font-medium">
-                    Your inventory, order history, and game saves are currently syncing to the cloud...
+                    You can view and manage reservations in Orders.
                   </p>
                   
                   <div className="mt-8 flex gap-3 relative z-10">

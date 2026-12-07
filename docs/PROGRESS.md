@@ -6,4 +6,6 @@ V0.1.0B đã xác minh workflow dev, test và CI qua fresh clone và bốn job G
 
 V0.2.0 gồm pha A về kiến trúc/dependency, B về RBAC, C về toàn vẹn giao dịch và D về hardening. Theo dõi [gate pha A](milestones/V0.2.0.md) và [security matrix](SECURITY_TRACKING.md).
 
-V0.2.0B triển khai cookie session, RBAC, kiểm tra ownership và auth web. [Gate và bằng chứng](milestones/V0.2.0.md). V0.2.0C chưa bắt đầu.
+V0.2.0B triển khai cookie session, RBAC, kiểm tra ownership và auth web. [Gate và bằng chứng](milestones/V0.2.0.md).
+
+V0.2.0C triển khai migration, giỏ PostgreSQL, checkout giữ hàng và Portal order thật. [Tiến độ và bằng chứng](audits/V0.2.0C_COMMERCE_INTEGRITY.md)

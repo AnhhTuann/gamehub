@@ -30,6 +30,7 @@ const typeDefs = `#graphql
     description: String
     image: String
     price: Float!
+    purchasePrice: Float!
     rating: Float!
     released: String
     createdAt: String!
@@ -41,6 +42,8 @@ const typeDefs = `#graphql
   type CartItem {
     id: ID!
     cartId: ID!
+    unitPrice: Float!
+    lineTotal: Float!
     game: Game!
     quantity: Int!
   }
@@ -49,6 +52,7 @@ const typeDefs = `#graphql
     id: ID!
     userId: ID
     totalAmount: Float!
+    quote: String!
     items: [CartItem!]!
   }
 
@@ -69,16 +73,9 @@ const typeDefs = `#graphql
     totalAmount: Float!
     discount: Float!
     shippingFee: Float!
+    reservationExpiresAt: String
     items: [OrderItem!]!
     createdAt: String!
-  }
-
-  input OrderItemInput {
-    rawgId: Int!
-    title: String!
-    price: Float!
-    image: String
-    quantity: Int!
   }
 
   type Query {
@@ -106,10 +103,12 @@ const typeDefs = `#graphql
     register(email: String!, password: String!, name: String!, phone: String, address: String): AuthPayload!
     login(email: String!, password: String!): AuthPayload!
 
-    addToCart(rawgId: Int!, title: String!, price: Float!, image: String, quantity: Int!): Cart!
+    addToCart(gameId: ID!, quantity: Int!): Cart!
     removeFromCart(cartItemId: ID!): Cart!
-    
-    createOrder(customerName: String!, customerPhone: String!, items: [OrderItemInput!]!): Order!
+    updateCartQuantity(cartItemId: ID!, quantity: Int!, expectedQuantity: Int!): Cart!
+    clearCart: Cart!
+    createOrder(customerName: String!, customerPhone: String!, quote: String!, idempotencyKey: ID!): Order!
+    cancelOrder(id: ID!): Order!
     updateOrderStatus(id: ID!, status: String!): Order!
     
     addGame(rawgId: Int!, title: String!, price: Float!, image: String, stockQuantity: Int!): Game!

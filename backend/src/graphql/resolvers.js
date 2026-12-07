@@ -1,13 +1,16 @@
 const { createAuthService } = require('../services/authService');
 const { createAccount } = require('../modules/account');
 const { createCatalog } = require('../modules/catalog');
-const { authorize, can } = require('../security/policy');
+const { authorize, can, commerceSession } = require('../security/policy');
 const { uuid } = require('../shared/validation');
 const { AppError } = require('../shared/errors');
 
-function unavailable() {
-  throw new AppError('NOT_FOUND', 'Operation is not implemented');
-}
+const { priceMinor } = require('../services/commerce');
+const { createCartService } = require('../services/cartService');
+const {
+  createOrderService,
+  publicOrderStatus,
+} = require('../services/orderService');
 
 function restricted(_, __, context) {
   context.audit('policy.denied');
@@ -18,20 +21,21 @@ function createResolvers(prisma, sessions, limit) {
   const auth = createAuthService(prisma, sessions, limit);
   const catalog = createCatalog(prisma);
   const account = createAccount(prisma);
+  const carts = createCartService(prisma);
+  const orders = createOrderService(prisma);
   const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
 
   return {
     Game: {
       genre: (game) =>
         game.genre ?? (game.genreId ? catalog.genre(game.genreId) : null),
+      purchasePrice: (game) => priceMinor(game.price) / 100,
       addedBy: () => null,
     },
     Order: {
-      // Legacy SUCCESS predates payment verification. Preserve the original value in storage.
-      status: (order) =>
-        ['PENDING', 'FAILED'].includes(order.status)
-          ? order.status
-          : 'UNVERIFIED',
+      status: publicOrderStatus,
+      reservationExpiresAt: (order) =>
+        order.reservationExpiresAt?.toISOString(),
     },
     OrderItem: { game: itemGame },
     CartItem: { game: itemGame },
@@ -43,14 +47,16 @@ function createResolvers(prisma, sessions, limit) {
       games: () => catalog.list(),
       game: (_, { id }) => catalog.byId(id),
       gameByRawgId: (_, { rawgId }) => catalog.byRawgId(rawgId),
-      myCart: restricted,
+      myCart: (_, __, context) =>
+        carts.current(commerceSession(context, 'cart.read.self')),
       myOrders: (_, __, { user }) =>
         account.orders(authorize(user, 'order.read.self').id),
       user: (_, { id }, { user }) => {
         const owner = authorize(user, 'account.read.self');
         return owner.id === uuid(id) ? owner : null;
       },
-      cart: unavailable,
+      cart: (_, { id }, context) =>
+        carts.byId(commerceSession(context, 'cart.read.self').userId, id),
       order: (_, { id }, { user }) => {
         const owner = authorize(user, 'order.read.self');
         return account.order(uuid(id), owner.id);
@@ -72,9 +78,31 @@ function createResolvers(prisma, sessions, limit) {
         authorize(context.user, 'session.manage.self');
         return sessions.revoke(context, true);
       },
-      addToCart: restricted,
-      removeFromCart: restricted,
-      createOrder: restricted,
+      addToCart: (_, { gameId, quantity }, context) =>
+        carts.add(
+          commerceSession(context, 'cart.write.self'),
+          gameId,
+          quantity,
+        ),
+      removeFromCart: (_, { cartItemId }, context) =>
+        carts.remove(commerceSession(context, 'cart.write.self'), cartItemId),
+      updateCartQuantity: (
+        _,
+        { cartItemId, quantity, expectedQuantity },
+        context,
+      ) =>
+        carts.update(
+          commerceSession(context, 'cart.write.self'),
+          cartItemId,
+          quantity,
+          expectedQuantity,
+        ),
+      clearCart: (_, __, context) =>
+        carts.clear(commerceSession(context, 'cart.write.self')),
+      createOrder: (_, args, context) =>
+        orders.create(commerceSession(context, 'order.create.self'), args),
+      cancelOrder: (_, { id }, context) =>
+        orders.cancel(commerceSession(context, 'order.cancel.self'), id),
       updateOrderStatus: restricted,
       addGame: restricted,
     },

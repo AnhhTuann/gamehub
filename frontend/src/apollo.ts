@@ -5,7 +5,7 @@ import { useAuthStore } from './store/useAuthStore';
 
 const accountLink = setContext((operation, { headers }) => {
   const userId = useAuthStore.getState().user?.id;
-  if (!userId || operation.operationName === 'BrowserSession') return {};
+  if (!userId || headers?.['X-GameHub-Account'] || operation.operationName === 'BrowserSession') return {};
   return { headers: { ...headers, 'X-GameHub-Account': userId } };
 });
 

@@ -24,3 +24,7 @@ WPF vẫn gửi `products` và `updateInventory` theo hợp đồng catalog/kho 
 ## Bổ sung V0.2.0B
 
 V0.2.0A ở trên là baseline lịch sử. `AuthPayload.token` chuyển nullable/deprecated, thêm `expiresAt`. Thêm `sessionExpiresAt`, `canViewAdmin`, `logout`, `logoutAll`. `user` và `order` triển khai self policy. `myCart` trả FORBIDDEN tới C. [Ma trận hiện hành](RBAC.md)
+
+## Bổ sung V0.2.0C
+
+`addToCart` nhận Game.id và quantity. `createOrder` nhận quote, idempotency key và liên hệ. Thêm `updateCartQuantity`, `clearCart`, `cancelOrder`, Cart.quote, CartItem.unitPrice/lineTotal, Order.reservationExpiresAt và Game.purchasePrice. Giữ Game.price cho caller catalog legacy. [Commerce operation matrix và desktop impact](GRAPHQL_COMMERCE.md)

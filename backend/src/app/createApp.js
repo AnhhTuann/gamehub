@@ -116,6 +116,7 @@ async function createApp({ app, httpServer, prisma, config, logger }) {
           user: session?.user,
           browserOrigin,
           accountMismatch,
+          accountBound: Boolean(expectedAccount && session),
           res,
           ip: req.ip,
           requestId: req.requestId,

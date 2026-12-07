@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Search } from 'lucide-react';
 import { Game } from '../types';
+import { useSellingCatalog } from '../components/common/PurchaseButton';
 import { ProductCard } from '../components/common/ProductCard';
 import { CustomDropdown } from '../components/common/CustomDropdown';
 
@@ -31,6 +32,7 @@ const SORT_OPTIONS = [
 
 export const Shop = () => {
   const location = useLocation();
+  const { data: catalog, error: catalogError } = useSellingCatalog();
   const [searchParams] = useSearchParams();
 
   // Selected filters from RAWG API ids
@@ -53,11 +55,6 @@ export const Shop = () => {
 
   // Deriving debouncedSearch from the URL search query parameter (debounced at Navbar level)
   const debouncedSearch = searchParams.get('search') || '';
-
-  // Helper to generate a stable price based on game title length to avoid rate-limiting CheapShark
-  const getCheapSharkPrice = async (title: string): Promise<number> => {
-    return 19.99 + (title.length % 5) * 10;
-  };
 
   const fetchGames = async (page: number) => {
     setIsLoading(true);
@@ -82,9 +79,7 @@ export const Shop = () => {
       }
       const results = data.results || [];
 
-      // Fetch prices for the newly loaded games
-      const newGames = await Promise.all(results.map(async (g: any) => {
-        const price = await getCheapSharkPrice(g.name);
+      const newGames = results.map((g: any) => {
         return {
           id: g.id.toString(),
           rawgId: g.id,
@@ -92,11 +87,11 @@ export const Shop = () => {
           image: g.background_image,
           rating: g.rating,
           released: g.released,
-          price,
+          price: 0,
           genre: g.genres && g.genres.length > 0 ? { name: g.genres[0].name, slug: g.genres[0].slug } : undefined,
           platforms: g.platforms?.map((p: any) => p.platform.name) || []
         } as Game;
-      }));
+      });
 
       setGames(prev => page === 1 ? newGames : [...prev, ...newGames]);
       setHasMore(data.next !== null);
@@ -135,6 +130,14 @@ export const Shop = () => {
           Explore our curated selection of premium video games across all genres and platforms.
         </p>
       </div>
+
+      {catalog?.games.length ? <section className="mb-10">
+        <h2 className="font-pixel text-gamehub-purple mb-5">GameHub store</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {catalog.games.filter(game => game.title.toLowerCase().includes(debouncedSearch.toLowerCase()))
+            .map(game => <ProductCard key={game.id} product={game} />)}
+        </div>
+      </section> : catalogError && <p className="text-gamehub-muted mb-6">GameHub catalog unavailable.</p>}
 
       {/* Horizontal Filter Navbar */}
       <div className="flex flex-col sm:flex-row items-center justify-between border-b border-gamehub-border pb-4 mb-8 gap-4 sticky top-16 z-30 bg-gamehub-bg/90 backdrop-blur pt-4">

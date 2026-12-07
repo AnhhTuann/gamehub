@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Star, ShoppingCart, X } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Game } from '../../types';
-import { useCartStore } from '../../store/useCartStore';
+import { PurchaseButton } from './PurchaseButton';
 
 interface ProductCardProps {
   product: Game;
@@ -34,8 +34,8 @@ const PixelRating = ({ rating }: { rating: number }) => {
 };
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, imageAspect = 'video' }) => {
-  const addToCart = useCartStore((state) => state.addToCart);
 
+  const path = `/product/${product.rawgId === 0 ? 'external-' : ''}${encodeURIComponent(product.id)}`;
   const aspectClass = imageAspect === 'steam' ? 'aspect-[460/215]' : 'aspect-video';
 
   return (
@@ -48,7 +48,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, ima
       className="group flex flex-col w-full h-full bg-gamehub-surface border border-gamehub-border/50 rounded-lg overflow-hidden transition-all duration-300 ease-in-out shadow-md hover:-translate-y-1 hover:shadow-2xl hover:border-gamehub-purple/50"
     >
       {/* Image */}
-      <Link to={`/product/${product.id}`} state={{ productTitle: product.title, productData: product }} className={`relative ${aspectClass} w-full overflow-hidden block bg-gamehub-bg`}>
+      <Link to={path} state={{ productTitle: product.title, productData: product }} className={`relative ${aspectClass} w-full overflow-hidden block bg-gamehub-bg`}>
         {product.image ? (
           <img
             src={product.image}
@@ -92,7 +92,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, ima
           </span>
 
           {/* Title - Sans-serif */}
-          <Link to={`/product/${product.id}`} state={{ productTitle: product.title, productData: product }}>
+          <Link to={path} state={{ productTitle: product.title, productData: product }}>
             <h3 className="text-sm font-bold leading-snug text-gamehub-text group-hover:text-gamehub-purple transition-colors line-clamp-2">
               {product.title || 'Unknown Title'}
             </h3>
@@ -108,41 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, ima
 
         {/* Price + Cart */}
         <div className="flex items-center justify-between mt-auto pt-4 mt-4 border-t border-gamehub-purple/30">
-          <div className="flex flex-col">
-            {product.originalPrice && (
-              <span className="text-xs text-gamehub-muted line-through font-medium">
-                ${product.originalPrice.toFixed(2)}
-              </span>
-            )}
-            {product.price !== undefined && product.price !== null ? (
-              <span className="text-lg font-bold text-gamehub-green">
-                ${product.price.toFixed(2)}
-              </span>
-            ) : (
-              <span className="text-gamehub-muted text-sm">N/A</span>
-            )}
-          </div>
-          {product.stockQuantity === 0 ? (
-            <button
-              disabled
-              className="flex items-center gap-1.5 text-xs font-bold bg-red-500/10 text-red-500 px-4 py-2.5 rounded-md border border-red-500/30 uppercase tracking-wide cursor-not-allowed"
-            >
-              OUT OF STOCK
-            </button>
-          ) : (
-            <button
-              onClick={() => addToCart({
-                id: product.id,
-                title: product.title,
-                price: product.price,
-                coverImage: product.image
-              })}
-              className="flex items-center gap-1.5 text-xs font-bold bg-gamehub-purple text-white px-4 py-2.5 rounded-md border border-gamehub-purple hover:opacity-80 hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 uppercase tracking-wide cursor-pointer"
-            >
-              <ShoppingCart className="w-3.5 h-3.5" />
-              ADD TO CART
-            </button>
-          )}
+          <PurchaseButton product={product} className="text-xs font-bold bg-gamehub-purple text-white px-4 py-2.5 rounded-md uppercase disabled:opacity-50" />
         </div>
       </div>
     </motion.div>

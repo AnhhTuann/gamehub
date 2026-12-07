@@ -29,3 +29,13 @@ MITIGATED là biện pháp tạm thời đã kiểm thử. VERIFIED ghi nhận k
 | GH-07 | VERIFIED | Cookie lifecycle, active account, role snapshot và revocation trigger |
 | GH-11 | VERIFIED | Browser bỏ token storage, clear Apollo và localStorage auth keys. Error mapping từ A giữ nguyên |
 | GH-14 | MITIGATED | Warehouse có self policy. Inventory nghiệp vụ chờ V0.7.0 |
+
+## V0.2.0C
+
+| ID | Trạng thái | Bằng chứng |
+|---|---|---|
+| GH-02 | MITIGATED | Chỉ mở owner cancel theo state machine. updateOrderStatus bị khóa |
+| GH-04 | VERIFIED | Giá DB, quote và snapshot, legacy SUCCESS vẫn UNVERIFIED |
+| GH-05 | VERIFIED | Quantity, idempotency, rollback, 20 buyers và release đồng thời |
+| GH-09 | MITIGATED | Bỏ key giả và thao tác tạo key giả trên web. Kho và cấp key vẫn OPEN |
+| GH-13 | VERIFIED | Contact input thật, quantity từ giỏ, không nhận thông tin thẻ |

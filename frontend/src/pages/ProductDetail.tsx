@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ChevronRight, ShoppingCart, Heart, Star, Monitor, Calendar, Building2, Gamepad2 } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import { Game } from '../types';
 import { getGameDetails, getGameDetailsByTitle } from '../services/api';
-import { useCartStore } from '../store/useCartStore';
+import { PurchaseButton, useSellingCatalog } from '../components/common/PurchaseButton';
 
 /* ===== Pixel Star Rating ===== */
 const PixelRating = ({ rating }: { rating: number }) => {
@@ -119,38 +119,34 @@ export const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const searchTitle = location.state?.productTitle;
-  const addToCart = useCartStore((state) => state.addToCart);
-  const [game, setGame] = useState<Game | null>(null);
+  const { data: catalog, loading: catalogLoading, error: catalogError } = useSellingCatalog();
+  const isCatalogId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id ?? '');
+  const rawgRouteId = id && /^[1-9][0-9]*$/.test(id) ? Number(id) : undefined;
+  const listing = isCatalogId ? catalog?.games.find(item => item.id === id) : undefined;
+  const [metadata, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [activeTab, setActiveTab] = useState<TabType>('Description');
-  const [isWishlisted, setIsWishlisted] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (id) {
-      setLoading(true);
-      const numericId = parseInt(id);
-      
-      const fetchPromise = isNaN(numericId) && searchTitle 
-        ? getGameDetailsByTitle(searchTitle)
-        : getGameDetails(numericId);
+    if (isCatalogId) return;
+    let active = true;
+    setLoading(true);
+    const fetchPromise = rawgRouteId && rawgRouteId <= 2147483647
+      ? getGameDetails(rawgRouteId)
+      : searchTitle ? getGameDetailsByTitle(searchTitle) : Promise.resolve(null);
+    fetchPromise.then(data => {
+      if (!active) return;
+      setGame(data);
+      setSelectedImage(data?.image ?? '');
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [id, searchTitle, isCatalogId, rawgRouteId]);
 
-      fetchPromise.then(data => {
-        if (data && location.state?.productData) {
-          const stateData = location.state.productData as Game;
-          data.price = stateData.price;
-          data.originalPrice = stateData.originalPrice;
-          if (!data.image && stateData.image) data.image = stateData.image;
-        }
-        setGame(data);
-        if (data?.image) setSelectedImage(data.image);
-        setLoading(false);
-      });
-    }
-  }, [id, searchTitle, location.state]);
-
-  if (loading) {
+  const game = isCatalogId ? listing : metadata;
+  if (isCatalogId ? catalogLoading : loading) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-12 flex-1">
         <div className="border-2 border-[var(--accent)] rounded-lg p-8 md:p-12" style={{ boxShadow: '0 0 30px var(--accent-glow)' }}>
@@ -180,7 +176,7 @@ export const ProductDetail = () => {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 py-20">
         <span className="text-6xl">🎮</span>
-        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">GAME NOT FOUND</p>
+        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{isCatalogId && catalogError ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
         <Link to="/shop" className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
           → Back to Catalog
         </Link>
@@ -297,52 +293,9 @@ export const ProductDetail = () => {
 
               {/* Right Side: Price & CTA Buttons */}
               <div className="flex flex-col items-end gap-4 min-w-[220px]">
-                {/* Price */}
-                <div className="flex items-end gap-3">
-                  <span className="text-4xl font-bold text-[var(--neon-green)]">
-                    ${game.price.toFixed(2)}
-                  </span>
-                  {(game.originalPrice || game.price > 0) && (
-                    <span className="text-sm text-[var(--text-muted)] line-through mb-1">
-                      MSRP: ${(game.originalPrice || game.price * 1.15).toFixed(2)}
-                    </span>
-                  )}
-                </div>
+                {(isCatalogId || rawgRouteId === game.rawgId) ? <PurchaseButton product={game} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" /> : <span>Not available for purchase</span>}
 
-                {/* ADD TO CART */}
-                {game.stockQuantity === 0 ? (
-                  <button
-                    disabled
-                    className="w-full py-3.5 flex items-center justify-center text-sm font-bold uppercase tracking-wider bg-[#ff5555]/20 text-[#ff5555] rounded-md border-2 border-[#ff5555]/50 cursor-not-allowed"
-                  >
-                    OUT OF STOCK
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => addToCart({
-                      id: game.id,
-                      title: game.title,
-                      price: game.price,
-                      coverImage: game.image
-                    })}
-                    className="w-full py-3.5 flex items-center justify-center text-sm font-bold uppercase tracking-wider bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md border-2 border-[var(--accent-hover)] hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 cursor-pointer"
-                    style={{ boxShadow: '0 0 15px var(--accent-glow)' }}
-                  >
-                    ADD TO CART
-                  </button>
-                )}
-
-                {/* ADD TO WISH LIST */}
-                <button
-                  onClick={() => setIsWishlisted(!isWishlisted)}
-                  className={`w-full py-3 flex items-center justify-center text-sm font-semibold uppercase tracking-wide rounded-md border border-[var(--accent)] transition-all duration-200 ${
-                    isWishlisted
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent)]'
-                      : 'bg-transparent text-[var(--accent)] hover:bg-[var(--accent-subtle)]'
-                  }`}
-                >
-                  {isWishlisted ? 'WISHLISTED ✓' : 'ADD TO WISH LIST'}
-                </button>
+                <p className="text-xs text-gamehub-muted">Wishlist is currently unavailable.</p>
               </div>
             </div>
 

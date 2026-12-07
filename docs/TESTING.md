@@ -36,3 +36,7 @@ Unit test kiểm tra CLI thiếu secret, bind failure, timeout readiness, shutdo
 ## V0.2.0B
 
 Backend CI cài frontend và chạy thêm `GAMEHUB_LIVE_AUTH=1 npm --prefix frontend run test:e2e` với API sống, PostgreSQL test và browser origin phù hợp. Route visual fixture suite tách riêng. [Evidence](audits/V0.2.0B_AUTHENTICATION_RBAC.md)
+
+## V0.2.0C
+
+DT-10 được thay bằng test thành công cho concurrent cart creation. Backend integration kiểm tra stock contention, stale account, quote, rollback, idempotency và command expiry. `GAMEHUB_LIVE_AUTH=1 npm --prefix frontend run test:e2e` chạy cả auth và commerce trên PostgreSQL thật. [Bằng chứng](audits/V0.2.0C_COMMERCE_INTEGRITY.md)

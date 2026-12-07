@@ -2,12 +2,12 @@
 
 | Model | Quan hệ và constraints hiện hành |
 |---|---|
-| User | Email unique. Có carts, orders, reviews và Game.addedBy. Role là chuỗi, isActive mặc định true |
+| User | Email unique. Có cart, orders, reviews và Game.addedBy. Role là chuỗi, isActive mặc định true |
 | Genre | Slug unique, rawgId nullable unique, liên kết nhiều Game |
 | Game | rawgId unique. Genre và người thêm optional. Float price, Int stock |
-| Cart | User optional, Float total. Có thể nhiều cart cho một user |
-| CartItem | Cart cascade delete, liên kết Game. Thiếu unique cart/game và kiểm tra quantity dương |
-| Order | User optional, snapshots liên hệ, Float tổng/discount/shipping, trạng thái chuỗi |
+| Cart | Owner bắt buộc và unique. API tính total từ giá hiện hành |
+| CartItem | Cart cascade delete, liên kết Game. Unique cart/game, CHECK quantity 1–10 |
+| Order | User optional, snapshots liên hệ, Float tổng/discount/shipping, trạng thái chuỗi, key idempotency và hạn reservation |
 | OrderItem | Order cascade delete, Game FK, quantity Int, giá snapshot Float |
 | Payment | Order cascade delete, transactionId nullable thiếu unique, amount Float, status chuỗi |
 | Coupon | Code unique, loại chuỗi, bộ đếm và giới hạn chưa ràng buộc |
@@ -20,3 +20,7 @@ Schema dùng UUID dạng String, unique tạo index cho trường tương ứng,
 Publisher và Developer gắn vào Game qua bảng nối khi có nhiều bên. Platform và GameEdition định danh SKU. KeyInventory quản lý lô, ProductKey mã hóa và định danh bằng fingerprint unique. GameLicense gắn quyền sử dụng với OrderItem và khách hàng. Wishlist unique theo khách hàng/SKU. PaymentTransaction lưu sự kiện provider có idempotency, Refund tham chiếu giao dịch và AuditLog lưu actor, hành động, timestamp đã loại dữ liệu nhạy cảm. Chọn số nguyên đơn vị nhỏ nhất với currency hoặc Decimal theo quy tắc làm tròn đã thống nhất. Thêm state machine, constraints và index theo query. Lập backfill và đối soát trước khi áp constraints.
 
 V0.2.0B thêm AuthSession với digest, role snapshot, expiry và revocation. Trigger thu hồi khi role/active đổi. [Migration runbook](AUTH_SESSION_MIGRATION.md)
+
+## V0.2.0C
+
+Cart có owner bắt buộc và unique. CartItem unique theo cart/game, quantity 1–10. Game có CHECK nonnegative stock và giá trong giới hạn. Order thêm UUID idempotency theo owner, fingerprint và hạn reservation. OrderItem giữ giá đơn vị đã làm tròn. Migration thêm constraints và indexes, giữ hai migration B và toàn bộ order history. [Preflight](COMMERCE_MIGRATION_PREFLIGHT.md) · [Rollback](COMMERCE_MIGRATION_ROLLBACK.md)

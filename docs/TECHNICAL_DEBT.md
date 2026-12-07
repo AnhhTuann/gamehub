@@ -27,3 +27,7 @@
 - Session lifecycle, role và ownership toàn hệ chờ B. Inventory và order integrity chờ C. Rate/query limits, High transitive và release blockers chờ D. [Trạng thái findings](SECURITY_TRACKING.md)
 
 V0.2.0B giữ DT-10 chờ C. Shared rate limit, cleanup expired sessions, email verification/reset, desktop credentials và thao tác công nhận/đổi role có audit trail chờ pha tương ứng. Admin cũ được giữ để tham khảo khi có API thật.
+
+## V0.2.0C
+
+DT-03 đóng cho auth/cart runtime. DT-10 đóng bằng constraints và successful regression. Dữ liệu legacy dirty phải qua quy trình preflight. Giữ debt currency và Float migration ở V0.3.0, payment/key delivery ở V0.5.0, giới hạn API/High advisory ở V0.2.0D. Vận hành cần scheduler cho command expire.

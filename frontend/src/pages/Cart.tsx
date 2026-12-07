@@ -2,10 +2,21 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Trash2, Minus, Plus, ShoppingBag } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCartStore } from '../store/useCartStore';
+import { useAuthStore } from '../store/useAuthStore';
 
 export const Cart = () => {
-  const { cart, updateQuantity, removeFromCart, cartTotal, cartCount } = useCart();
+  const { snapshot, updateQuantity, removeFromCart, busy, error, load } = useCartStore();
+  const status = useAuthStore(state => state.status);
+  const cart = snapshot?.items ?? [];
+  const cartTotal = snapshot?.totalAmount ?? 0;
+  const cartCount = cart.length;
+
+  if (busy && !snapshot) return <p role="status" className="p-8">Loading cart…</p>;
+  if (error && !snapshot) return <div className="p-8">
+    <p role="alert">{error}</p>
+    <button onClick={() => void load()}>Try again</button>
+  </div>;
 
   if (cartCount === 0) {
     return (
@@ -17,7 +28,8 @@ export const Cart = () => {
         <p className="text-zinc-400 mb-8 text-lg max-w-md">
           Looks like you haven't added any items to your cart yet. Discover our latest collection.
         </p>
-        <Link 
+        {status !== 'AUTHENTICATED' && <Link to="/auth" state={{ from: '/cart' }} className="mb-4 underline">{status === 'EXPIRED' ? 'Session expired. Sign in again' : 'Sign in to access your cart'}</Link>}
+        <Link
           to="/shop"
           className="px-8 py-4 bg-white text-black font-semibold tracking-wide uppercase text-sm hover:bg-zinc-200 transition-colors duration-300"
         >
@@ -30,6 +42,7 @@ export const Cart = () => {
   return (
     <div className="max-w-7xl mx-auto w-full px-6 py-12 flex-1">
       <h1 className="font-serif text-4xl font-bold mb-12">Your Cart</h1>
+      {error && <p role="alert" className="mb-4">{error} <button onClick={() => void load()}>Reload cart</button></p>}
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
         {/* Cart Items */}
@@ -42,8 +55,8 @@ export const Cart = () => {
             >
               <div className="w-24 h-32 shrink-0 bg-zinc-800 relative">
                 <img 
-                  src={item.image || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000&auto=format&fit=crop'} 
-                  alt={item.title} 
+                  src={item.game.image || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000&auto=format&fit=crop'}
+                  alt={item.game.title}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -51,19 +64,22 @@ export const Cart = () => {
               <div className="flex flex-col flex-grow py-2">
                 <div className="flex justify-between items-start gap-4">
                   <h3 className="font-serif text-lg font-medium leading-snug text-balance">
-                    {item.title}
+                    {item.game.title}
                   </h3>
                   <span className="font-medium tracking-wider shrink-0">
-                    ${(item.price * item.quantity).toFixed(2)}
+                    {item.lineTotal.toFixed(2)}
                   </span>
                 </div>
                 
-                <span className="text-zinc-500 text-sm mt-1">{item.category}</span>
+                <span className="text-zinc-500 text-sm mt-1">{item.unitPrice.toFixed(2)} per unit</span>
+                {item.quantity > item.game.stockQuantity && <p className="text-red-400">Requested quantity is out of stock.</p>}
                 
                 <div className="mt-auto flex items-center justify-between">
                   <div className="flex items-center border border-zinc-700 bg-zinc-950">
                     <button 
-                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                      aria-label={`Decrease quantity for ${item.game.title}`}
+                      disabled={busy || item.quantity <= 1}
+                      onClick={() => void updateQuantity(item.id, item.quantity - 1)}
                       className="p-2 text-zinc-400 hover:text-white transition-colors"
                     >
                       <Minus className="w-4 h-4" />
@@ -72,7 +88,9 @@ export const Cart = () => {
                       {item.quantity}
                     </span>
                     <button 
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      aria-label={`Increase quantity for ${item.game.title}`}
+                      disabled={busy || item.quantity >= Math.min(10, item.game.stockQuantity)}
+                      onClick={() => void updateQuantity(item.id, item.quantity + 1)}
                       className="p-2 text-zinc-400 hover:text-white transition-colors"
                     >
                       <Plus className="w-4 h-4" />
@@ -80,7 +98,8 @@ export const Cart = () => {
                   </div>
                   
                   <button 
-                    onClick={() => removeFromCart(item.id)}
+                    disabled={busy}
+                    onClick={() => void removeFromCart(item.id)}
                     className="text-zinc-500 hover:text-red-400 transition-colors flex items-center gap-2 text-sm"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -100,17 +119,17 @@ export const Cart = () => {
             <div className="flex flex-col gap-4 text-sm mb-6 border-b border-zinc-800 pb-6">
               <div className="flex justify-between">
                 <span className="text-zinc-400">Subtotal</span>
-                <span>${cartTotal.toFixed(2)}</span>
+                <span>{cartTotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-400">Shipping</span>
-                <span>Calculated at checkout</span>
+                <span>Digital delivery</span>
               </div>
             </div>
             
             <div className="flex justify-between items-end mb-8">
-              <span className="font-serif text-xl">Total</span>
-              <span className="text-2xl font-bold tracking-wider">${cartTotal.toFixed(2)}</span>
+              <span className="font-serif text-xl">Total (catalog units)</span>
+              <span className="text-2xl font-bold tracking-wider">{cartTotal.toFixed(2)}</span>
             </div>
             
             <Link to="/checkout" className="w-full block">

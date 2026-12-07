@@ -85,13 +85,13 @@ jobs:
       - run: npx --no-install prisma migrate deploy
       - run: npm run seed && npm run seed
       - run: npm test
-      - name: Install storefront for live browser authentication
+      - name: Install storefront for live browser authentication and commerce
         working-directory: frontend
         run: |
           npm ci
           npm run build
           npx --no-install playwright install --with-deps chromium
-      - name: Integration, process smoke and live browser authentication
+      - name: Integration, process smoke and live browser authentication and commerce
         shell: bash
         run: |
           export JWT_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"

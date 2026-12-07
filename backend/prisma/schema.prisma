@@ -18,7 +18,7 @@ model User {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  carts    Cart[]
+  cart     Cart?
   authSessions AuthSession[]
   orders   Order[]
   reviews  Review[]
@@ -57,11 +57,11 @@ model Game {
 
 model Cart {
   id          String   @id @default(uuid())
-  userId      String?
+  userId      String   @unique
   totalAmount Float    @default(0)
   createdAt   DateTime @default(now())
 
-  user  User?      @relation(fields: [userId], references: [id])
+  user  User       @relation(fields: [userId], references: [id], onDelete: Restrict)
   items CartItem[]
 }
 
@@ -73,6 +73,9 @@ model CartItem {
 
   cart   Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
   game   Game @relation(fields: [gameId], references: [id])
+
+  @@unique([cartId, gameId])
+  @@index([gameId])
 }
 
 model Order {
@@ -87,9 +90,17 @@ model Order {
   shippingFee     Float    @default(0)
   createdAt       DateTime @default(now())
 
+  idempotencyKey String?
+  requestFingerprint String?
+  reservationExpiresAt DateTime?
+
   user     User?       @relation(fields: [userId], references: [id])
   items    OrderItem[]
   payments Payment[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([status, reservationExpiresAt])
+  @@index([userId, createdAt])
 }
 
 model OrderItem {
