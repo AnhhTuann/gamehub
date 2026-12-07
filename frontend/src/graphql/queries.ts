@@ -62,7 +62,8 @@ export const SELLING_CATALOG = gql`
     catalogPage(after: $after, search: $search) {
       nextCursor
       items {
-        id rawgId title price: purchasePrice image description stockQuantity rating released
+        id rawgId title price image description stockQuantity rating released
+        priceMoney { amount currency verification }
         genre { name slug }
       }
     }
@@ -72,7 +73,8 @@ export const SELLING_CATALOG = gql`
 export const SELLING_PRODUCT = gql`
   query SellingProduct($id: ID!) {
     game(id: $id) {
-      id rawgId title price: purchasePrice image description stockQuantity rating released
+      id rawgId title price image description stockQuantity rating released
+      priceMoney { amount currency verification }
       genre { name slug }
     }
   }
@@ -80,16 +82,19 @@ export const SELLING_PRODUCT = gql`
 
 export const SELLING_PRODUCT_BY_RAWG = gql`
   query SellingProductByRawg($id: Int!) {
-    gameByRawgId(rawgId: $id) { id rawgId title price: purchasePrice stockQuantity }
+    gameByRawgId(rawgId: $id) { id rawgId title price stockQuantity priceMoney { amount currency verification } }
   }
 `;
 
 export const MY_CART = gql`
   query MyCart {
     myCart {
-      id totalAmount quote
+      id quote checkoutIssue
+      totalMoney { amount currency verification }
       items {
-        id quantity unitPrice lineTotal
+        id quantity
+        unitMoney { amount currency verification }
+        lineMoney { amount currency verification }
         game { id title image stockQuantity }
       }
     }

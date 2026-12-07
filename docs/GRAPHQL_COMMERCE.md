@@ -20,3 +20,7 @@ Các caller desktop `products` và `updateInventory` tiếp tục ở hợp đ�
 ## V0.2.0D
 
 catalogPage và orderHistory dùng policy của games và myOrders. createOrder có RESERVATION_LIMIT, COMMERCE_UNAVAILABLE và HTTP 429 theo điều kiện. Replay hợp lệ vẫn trả đơn gốc. [Rate policy](RATE_LIMITING.md)
+
+## V0.3.0A
+
+Quote money-v2 vẫn là SHA-256 hex 64 ký tự. Checkout currency thiếu hoặc hỗn hợp fail closed. Replay kiểm tra fingerprint legacy trước currency. [Money contract](MONEY_AND_CURRENCY.md).

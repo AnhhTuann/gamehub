@@ -1,4 +1,16 @@
 const typeDefs = `#graphql
+  enum MoneyVerification {
+    VERIFIED_CURRENCY
+    UNKNOWN_CURRENCY
+    INVALID_AMOUNT
+  }
+
+  type Money {
+    amount: String
+    currency: String
+    verification: MoneyVerification!
+  }
+
   type User {
     id: ID!
     email: String!
@@ -29,8 +41,9 @@ const typeDefs = `#graphql
     title: String!
     description: String
     image: String
-    price: Float!
-    purchasePrice: Float!
+    price: Float! @deprecated(reason: "Historical Float. Use priceMoney")
+    purchasePrice: Float @deprecated(reason: "Use priceMoney")
+    priceMoney: Money!
     rating: Float!
     released: String
     createdAt: String!
@@ -42,8 +55,10 @@ const typeDefs = `#graphql
   type CartItem {
     id: ID!
     cartId: ID!
-    unitPrice: Float!
-    lineTotal: Float!
+    unitPrice: Float @deprecated(reason: "Use unitMoney")
+    lineTotal: Float @deprecated(reason: "Use lineMoney")
+    unitMoney: Money!
+    lineMoney: Money
     game: Game!
     quantity: Int!
   }
@@ -51,7 +66,9 @@ const typeDefs = `#graphql
   type Cart {
     id: ID!
     userId: ID
-    totalAmount: Float!
+    totalAmount: Float @deprecated(reason: "Use totalMoney")
+    totalMoney: Money
+    checkoutIssue: String
     quote: String!
     items: [CartItem!]!
   }
@@ -61,7 +78,8 @@ const typeDefs = `#graphql
     orderId: ID!
     game: Game!
     quantity: Int!
-    price: Float!
+    price: Float @deprecated(reason: "Use unitMoney")
+    unitMoney: Money!
   }
 
   type Order {
@@ -70,9 +88,12 @@ const typeDefs = `#graphql
     customerPhone: String!
     customerAddress: String
     status: String!
-    totalAmount: Float!
-    discount: Float!
-    shippingFee: Float!
+    totalAmount: Float @deprecated(reason: "Use totalMoney")
+    discount: Float @deprecated(reason: "Use discountMoney")
+    shippingFee: Float @deprecated(reason: "Use shippingMoney")
+    totalMoney: Money!
+    discountMoney: Money!
+    shippingMoney: Money!
     reservationExpiresAt: String
     itemCount: Int!
     items(first: Int = 50, offset: Int = 0): [OrderItem!]!

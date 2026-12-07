@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 
 const api = process.env.VITE_GRAPHQL_URL ?? 'http://127.0.0.1:4000/graphql';
@@ -74,7 +74,7 @@ test('real cart persists, checkout prices and reserves stock, and cancellation r
   ).toBeVisible();
   expect(await catalogStock(page)).toBe(initialStock);
   await page.getByRole('link', { name: 'Proceed to Checkout' }).click();
-  await expect(page.getByText('Total 25.00 catalog units')).toBeVisible();
+  await expect(page.getByText('Total USD 25.00')).toBeVisible();
   await expect(page.getByRole('textbox', { name: /card|cvv/i })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Phone' }).fill('000000000');
   await page.getByRole('button', { name: 'Create order' }).click();
@@ -120,7 +120,7 @@ test('real cart persists, checkout prices and reserves stock, and cancellation r
   await expect(page.getByText('PENDING_PAYMENT', { exact: true })).toHaveCount(
     1,
   );
-  await expect(page.getByText('Quantity 2 · 12.50 per unit')).toBeVisible();
+  await expect(page.getByText('Quantity 2 · USD 12.50 per unit')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await expect(page.getByText('CANCELLED', { exact: true })).toBeVisible();
   expect(await catalogStock(page)).toBe(initialStock);
@@ -292,6 +292,92 @@ test('mobile checkout releases expired stock through the background worker and r
       worker.kill('SIGTERM');
       await exited;
     }
+    await db.$disconnect();
+  }
+});
+
+test('unverified listings and legacy carts block checkout while history retains exact amounts', async ({
+  page,
+}) => {
+  const { createRequire } = await import('node:module');
+  const target = new URL(process.env.DATABASE_URL ?? '');
+  expect(['127.0.0.1', 'localhost']).toContain(target.hostname);
+  expect(target.pathname).toBe('/gamehub_test');
+  const backendRequire = createRequire(
+    new URL('../../backend/package.json', import.meta.url),
+  );
+  const { PrismaClient } = backendRequire('@prisma/client');
+  const db = new PrismaClient();
+  try {
+    const { email } = await register(page, 'Legacy money browser');
+    const owner = await db.user.findUniqueOrThrow({ where: { email } });
+    const game = await db.game.create({
+      data: {
+        rawgId: randomInt(-2147483648, -100000),
+        title: 'Unverified money fixture',
+        price: 1.005,
+        priceAmount: '1.005',
+        stockQuantity: 5,
+      },
+    });
+    const cart = await db.cart.upsert({
+      where: { userId: owner.id },
+      create: { userId: owner.id },
+      update: {},
+    });
+    await db.cartItem.create({
+      data: { cartId: cart.id, gameId: game.id, quantity: 2 },
+    });
+    await db.order.create({
+      data: {
+        userId: owner.id,
+        customerName: 'Synthetic legacy',
+        customerPhone: 'fixture',
+        status: 'SUCCESS',
+        totalAmount: 2.01,
+        totalAmountExact: '2.010',
+        items: {
+          create: {
+            gameId: game.id,
+            quantity: 2,
+            price: 1.005,
+            unitAmount: '1.005',
+          },
+        },
+      },
+    });
+
+    await page.goto(`/product/${game.id}`);
+    await expect(
+      page.getByText('Currency unavailable · 1.005 (currency unverified)', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(
+      0,
+    );
+    await page.goto('/checkout');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Remove products with unverified currency before checkout.',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Create order' }),
+    ).toBeDisabled();
+    await page.goto('/portal');
+    await expect(page.getByText('UNVERIFIED', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('2.01 (currency unverified)', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Quantity 2 · 1.005 (currency unverified) per unit', {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await db.order.deleteMany({ where: { userId: owner.id } });
+    await db.cartItem.deleteMany({ where: { cartId: cart.id } });
+    await db.game.delete({ where: { id: game.id } });
+  } finally {
     await db.$disconnect();
   }
 });

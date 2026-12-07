@@ -1,3 +1,4 @@
+import { formatMoney, type Money } from '../services/money';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LayoutDashboard, Package, Heart, MapPin, Settings, Menu, X, LogOut } from 'lucide-react';
@@ -10,7 +11,7 @@ import { commerceError, type OrderSummary } from '../store/useCartStore';
 interface PortalOrder extends OrderSummary {
   createdAt: string;
   itemCount: number;
-  items: { id: string; quantity: number; price: number; game: { title: string; image?: string } }[];
+  items: { id: string; quantity: number; unitMoney: Money; game: { title: string; image?: string } }[];
 }
 
 export const CustomerPortal = () => {
@@ -96,7 +97,7 @@ export const CustomerPortal = () => {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Total Amount</span>
-              <span className="text-white font-bold tracking-wider">{order.totalAmount.toFixed(2)} catalog units</span>
+              <span className="text-white font-bold tracking-wider">{formatMoney(order.totalMoney)}</span>
             </div>
           </div>
           {order.status === 'PENDING_PAYMENT' && <button
@@ -120,7 +121,7 @@ export const CustomerPortal = () => {
                     {item.game.title}
                   </span>
                   <div className="flex flex-col gap-1.5 mt-2">
-                    <span className="text-zinc-300">Quantity {item.quantity} · {item.price.toFixed(2)} per unit</span>
+                    <span className="text-zinc-300">Quantity {item.quantity} · {formatMoney(item.unitMoney)} per unit</span>
                   </div>
                 </div>
               </div>

@@ -1,11 +1,17 @@
 const { AppError } = require('../shared/errors');
+const {
+  add,
+  catalogMoney,
+  multiply,
+  normalize,
+  serialize,
+} = require('./money');
 const { uuid } = require('../shared/validation');
 const {
   assertQuantity,
   fingerprint,
   lockOwner,
   maxCartQuantity,
-  priceMinor,
   transaction,
 } = require('./commerce');
 
@@ -17,27 +23,46 @@ const include = {
 };
 
 function summarize(cart) {
+  let total = null;
+  let checkoutIssue = null;
   const items = cart.items.map((item) => {
-    const unitMinor = priceMinor(item.game.price);
+    const unitMoney = catalogMoney(item.game);
+    const unit = unitMoney.currency
+      ? normalize(item.game.priceAmount, unitMoney.currency)
+      : null;
+    const line = unit && multiply(unit, item.quantity);
+    if (!line) checkoutIssue = 'CURRENCY_UNAVAILABLE';
+    else if (total && total.currency !== line.currency)
+      checkoutIssue ??= 'CURRENCY_MISMATCH';
+    else total = total ? add(total, line) : line;
     return {
       ...item,
-      unitPrice: unitMinor / 100,
-      lineTotal: (unitMinor * item.quantity) / 100,
-      unitMinor,
+      unit,
+      unitMoney,
+      lineMoney: line && serialize(line),
+      unitPrice: unit && unit.amount.toNumber(),
+      lineTotal: line && line.amount.toNumber(),
     };
   });
-  const totalMinor = items.reduce(
-    (total, item) => total + item.unitMinor * item.quantity,
-    0,
-  );
-  const quote = fingerprint(
-    items.map(({ gameId, quantity, unitMinor }) => [
+  if (checkoutIssue) total = null;
+  const quote = fingerprint([
+    'money-v2',
+    items.map(({ gameId, quantity, unitMoney }) => [
       gameId,
       quantity,
-      unitMinor,
+      unitMoney.amount,
+      unitMoney.currency,
     ]),
-  );
-  return { ...cart, items, totalAmount: totalMinor / 100, quote };
+  ]);
+  return {
+    ...cart,
+    items,
+    total,
+    quote,
+    checkoutIssue,
+    totalAmount: total?.amount.toNumber() ?? (items.length ? null : 0),
+    totalMoney: total && serialize(total),
+  };
 }
 
 async function getCart(tx, userId) {
@@ -92,6 +117,22 @@ function createCartService(prisma) {
         assertQuantity(quantity);
         const game = await tx.game.findUnique({ where: { id: uuid(gameId) } });
         if (!game) throw new AppError('NOT_FOUND', 'Catalog product not found');
+        if (!catalogMoney(game).currency)
+          throw new AppError(
+            'CURRENCY_UNAVAILABLE',
+            'Product currency is unavailable',
+          );
+        if (
+          cart.items.some(
+            (item) =>
+              item.game.currencyCode &&
+              item.game.currencyCode !== game.currencyCode,
+          )
+        )
+          throw new AppError(
+            'CURRENCY_MISMATCH',
+            'Products use different currencies',
+          );
         const current = cart.items.find((item) => item.gameId === game.id);
         return saveLine(
           tx,

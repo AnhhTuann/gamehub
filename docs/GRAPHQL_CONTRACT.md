@@ -32,3 +32,7 @@ V0.2.0A ở trên là baseline lịch sử. `AuthPayload.token` chuyển nullabl
 ## V0.2.0D
 
 Thêm catalogPage/orderHistory và Order.itemCount. games/myOrders giữ kiểu list, thêm first/after. Order.items có first/offset. Storefront và Portal dùng nextCursor. [API limits](API_SECURITY.md)
+
+## V0.3.0A
+
+Money gồm amount String, currency String và verification. Truy vấn Game.priceMoney, Cart.totalMoney, Order.totalMoney, discountMoney, shippingMoney và OrderItem.unitMoney theo schema. Float compatibility có deprecation. Amount có thể null với dữ liệu lịch sử không hợp lệ. Cart.totalMoney có thể null khi tổng chưa được xác minh. [Money](MONEY_AND_CURRENCY.md).

@@ -5,3 +5,7 @@ Nguồn chuẩn là `Game.price`. Giá hợp lệ hữu hạn trong khoảng 0 �
 Schema legacy thiếu currency. Web hiển thị đơn vị catalog và giữ số giá gốc, chờ đối soát currency theo từng tập dữ liệu ở V0.3.0. Payment gateway cần currency đã xác minh trước khi triển khai. Giá external deal có nhãn nguồn riêng.
 
 Quote là SHA-256 của danh sách đã sắp theo Game.id, quantity và giá đơn vị nhỏ nhất. Checkout tính lại quote trong transaction, trả `PRICE_CHANGED` nếu danh sách hoặc giá làm tròn đã đổi. UI tải giỏ mới và yêu cầu người dùng bấm tạo đơn lại. Không có trường nhận giá hoặc tổng từ client. OrderItem giữ giá tại lúc tạo, độc lập với lần đổi giá catalog sau đó.
+
+## V0.3.0A
+
+Chính sách hai chữ số cho catalog units trong các phần lịch sử áp dụng V0.2.0. Từ A, xác minh currency và sử dụng exponent ISO tương ứng. [Chính sách hiện hành](MONEY_AND_CURRENCY.md).

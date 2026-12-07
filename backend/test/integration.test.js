@@ -592,13 +592,15 @@ function errorCode(body) {
   return body.errors?.[0]?.extensions.code;
 }
 
-async function product(t, stockQuantity, price = 12.5) {
+async function product(t, stockQuantity, price = 12.5, currencyCode = 'USD') {
   const game = await prisma.game.create({
     data: {
       rawgId: randomInt(-2147483648, -10000),
       title: 'Commerce fixture',
       stockQuantity,
       price,
+      priceAmount: String(price),
+      currencyCode,
     },
   });
   t.after(() => prisma.game.delete({ where: { id: game.id } }));
@@ -637,7 +639,7 @@ function checkoutArgs(cart, key = randomUUID()) {
 test('cart validates catalog, merges concurrent additions and enforces ownership and current sessions', async (t) => {
   const ids = [];
   cleanupBuyers(t, ids);
-  const game = await product(t, 10, 1.005);
+  const game = await product(t, 10, 1.01);
   const soldOut = await product(t, 0);
 
   const a = await buyer(ids);
@@ -760,7 +762,10 @@ test('checkout revalidates quote and rolls back all lines when one stock update 
     ),
     'BAD_USER_INPUT',
   );
-  await prisma.game.update({ where: { id: games[0].id }, data: { price: 15 } });
+  await prisma.game.update({
+    where: { id: games[0].id },
+    data: { price: 15, priceAmount: '15.00' },
+  });
   assert.equal(
     errorCode(await commerce(owner, checkoutOperation, checkoutArgs(original))),
     'PRICE_CHANGED',
@@ -1375,5 +1380,93 @@ test('production-style config sets secure cookies and only new checkout depends 
     (await execute(cancelOperation, { id: accepted.id })).data.cancelOrder
       .status,
     'CANCELLED',
+  );
+});
+
+test('checkout scopes money to verified catalog currency and versions quotes without trusting client totals', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const owner = await buyer(ids, hardeningApi);
+  const usd = await product(t, 10, 0.1);
+  const eur = await product(t, 10, 0.1, 'EUR');
+  const unknown = await product(t, 10, 1.005, null);
+  assert.equal(
+    errorCode(await commerce(owner, addOperation, { id: unknown.id, qty: 1 })),
+    'CURRENCY_UNAVAILABLE',
+  );
+  assert.equal(
+    errorCode(await commerce(owner, addOperation, { id: usd.id, qty: 3 })),
+    undefined,
+  );
+  assert.equal(
+    errorCode(await commerce(owner, addOperation, { id: eur.id, qty: 1 })),
+    'CURRENCY_MISMATCH',
+  );
+  const load =
+    '{ myCart { id quote checkoutIssue totalMoney { amount currency verification } } }';
+  const cart = (await commerce(owner, load)).data.myCart;
+  assert.deepEqual(cart.totalMoney, {
+    amount: '0.30',
+    currency: 'USD',
+    verification: 'VERIFIED_CURRENCY',
+  });
+
+  const legacy = await prisma.cartItem.create({
+    data: { cartId: cart.id, gameId: unknown.id, quantity: 1 },
+  });
+  const blocked = (await commerce(owner, load)).data.myCart;
+  assert.equal(blocked.totalMoney, null);
+  assert.equal(blocked.checkoutIssue, 'CURRENCY_UNAVAILABLE');
+  assert.equal(
+    errorCode(await commerce(owner, checkoutOperation, checkoutArgs(blocked))),
+    'CURRENCY_UNAVAILABLE',
+  );
+  assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 0);
+  assert.equal(
+    (await prisma.game.findUniqueOrThrow({ where: { id: usd.id } }))
+      .stockQuantity,
+    10,
+  );
+
+  await prisma.cartItem.delete({ where: { id: legacy.id } });
+  await prisma.game.update({
+    where: { id: usd.id },
+    data: { currencyCode: 'EUR' },
+  });
+  assert.equal(
+    errorCode(await commerce(owner, checkoutOperation, checkoutArgs(cart))),
+    'PRICE_CHANGED',
+  );
+  const updated = (await commerce(owner, load)).data.myCart;
+  const ordered = (
+    await commerce(owner, checkoutOperation, checkoutArgs(updated))
+  ).data.createOrder;
+  const row = await prisma.order.findUniqueOrThrow({
+    where: { id: ordered.id },
+    include: { items: true },
+  });
+  assert.equal(row.currencyCode, 'EUR');
+  assert.equal(row.totalAmountExact.toFixed(2), '0.30');
+  assert.equal(row.items[0].unitAmount.toFixed(2), '0.10');
+
+  await prisma.game.update({
+    where: { id: usd.id },
+    data: { price: 0.5, priceAmount: '0.50' },
+  });
+  const history = (
+    await commerce(
+      owner,
+      '{ myOrders { totalMoney { amount currency } items { unitMoney { amount currency } } } }',
+    )
+  ).data.myOrders;
+  assert.deepEqual(history[0], {
+    totalMoney: { amount: '0.30', currency: 'EUR' },
+    items: [{ unitMoney: { amount: '0.10', currency: 'EUR' } }],
+  });
+  await commerce(owner, cancelOperation, { id: ordered.id });
+  assert.equal(
+    (await prisma.game.findUniqueOrThrow({ where: { id: usd.id } }))
+      .stockQuantity,
+    10,
   );
 });

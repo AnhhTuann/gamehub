@@ -1,3 +1,4 @@
+import { formatMoney } from '../../services/money';
 import { Link } from 'react-router-dom';
 import type { OrderSummary } from '../../store/useCartStore';
 
@@ -9,7 +10,7 @@ export function OrderSuccessModal({ order }: { order: OrderSummary }) {
       <p>
         {order.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : order.status}
       </p>
-      <p>Total {order.totalAmount.toFixed(2)} catalog units</p>
+      <p>Total {formatMoney(order.totalMoney)}</p>
       {order.status === 'PENDING_PAYMENT' && order.reservationExpiresAt && (
         <p>
           Reservation expires{' '}

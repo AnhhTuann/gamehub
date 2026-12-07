@@ -1,3 +1,5 @@
+import type { Money } from './services/money';
+
 export interface Game {
   id: string; // Internal DB ID or generated
   rawgId: number; // RAWG API ID
@@ -5,6 +7,7 @@ export interface Game {
   description?: string;
   image?: string;
   price: number;
+  priceMoney?: Money;
   rating: number;
   released?: string;
   createdAt?: string;

@@ -5,7 +5,7 @@ const { authorize, can, commerceSession } = require('../security/policy');
 const { uuid } = require('../shared/validation');
 const { AppError } = require('../shared/errors');
 
-const { priceMinor } = require('../services/commerce');
+const { catalogMoney, moneyView } = require('../services/money');
 const { createCartService } = require('../services/cartService');
 const {
   createOrderService,
@@ -28,17 +28,48 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
   return {
     Game: {
       genre: (game) => game.genre ?? null,
-      purchasePrice: (game) => priceMinor(game.price) / 100,
+      priceMoney: catalogMoney,
+      purchasePrice: (game) =>
+        game.currencyCode ? Number(catalogMoney(game).amount) : null,
       addedBy: () => null,
     },
     Order: {
       status: publicOrderStatus,
       itemCount: (order) => order._count?.items ?? order.items.length,
-      items: (order, args) => account.lines(order, args),
+      totalAmount: (order) =>
+        Number.isFinite(order.totalAmount) ? order.totalAmount : null,
+      discount: (order) =>
+        Number.isFinite(order.discount) ? order.discount : null,
+      shippingFee: (order) =>
+        Number.isFinite(order.shippingFee) ? order.shippingFee : null,
+      totalMoney: (order) =>
+        moneyView(
+          order.totalAmountExact,
+          order.totalAmount,
+          order.currencyCode,
+        ),
+      discountMoney: (order) =>
+        moneyView(order.discountExact, order.discount, order.currencyCode),
+      shippingMoney: (order) =>
+        moneyView(
+          order.shippingFeeExact,
+          order.shippingFee,
+          order.currencyCode,
+        ),
+      items: async (order, args) =>
+        (await account.lines(order, args)).map((item) => ({
+          ...item,
+          currencyCode: order.currencyCode,
+        })),
       reservationExpiresAt: (order) =>
         order.reservationExpiresAt?.toISOString(),
     },
-    OrderItem: { game: itemGame },
+    OrderItem: {
+      game: itemGame,
+      price: (item) => (Number.isFinite(item.price) ? item.price : null),
+      unitMoney: (item) =>
+        moneyView(item.unitAmount, item.price, item.currencyCode),
+    },
     CartItem: { game: itemGame },
     Query: {
       me: (_, __, { user }) => authorize(user, 'account.read.self'),

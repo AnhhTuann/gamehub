@@ -100,6 +100,11 @@ function createOrderService(prisma, checkoutReady = async () => true) {
         const cart = summarize(await getCart(tx, userId));
         if (!cart.items.length)
           throw new AppError('BAD_USER_INPUT', 'Cart is empty');
+        if (cart.checkoutIssue)
+          throw new AppError(
+            cart.checkoutIssue,
+            'Review the currencies of the products in your cart',
+          );
         if (cart.quote !== quote)
           throw new AppError(
             'PRICE_CHANGED',
@@ -127,7 +132,8 @@ function createOrderService(prisma, checkoutReady = async () => true) {
           const result = await tx.game.updateMany({
             where: {
               id: item.gameId,
-              price: item.game.price,
+              priceAmount: item.unit.amount,
+              currencyCode: item.unit.currency,
               stockQuantity: { gte: item.quantity },
             },
             data: { stockQuantity: { decrement: item.quantity } },
@@ -135,9 +141,13 @@ function createOrderService(prisma, checkoutReady = async () => true) {
           if (!result.count) {
             const current = await tx.game.findUnique({
               where: { id: item.gameId },
-              select: { price: true },
+              select: { priceAmount: true, currencyCode: true },
             });
-            if (current && current.price !== item.game.price)
+            if (
+              current &&
+              (current.currencyCode !== item.unit.currency ||
+                !current.priceAmount?.eq(item.unit.amount))
+            )
               throw new AppError(
                 'PRICE_CHANGED',
                 'Catalog price changed. Review your cart.',
@@ -157,12 +167,17 @@ function createOrderService(prisma, checkoutReady = async () => true) {
             customerPhone,
             status: pending,
             reservationExpiresAt: new Date(Date.now() + 15 * 60000),
-            totalAmount: cart.totalAmount,
+            totalAmount: cart.total.amount.toNumber(),
+            totalAmountExact: cart.total.amount,
+            discountExact: '0',
+            shippingFeeExact: '0',
+            currencyCode: cart.total.currency,
             items: {
-              create: cart.items.map(({ gameId, quantity, unitPrice }) => ({
+              create: cart.items.map(({ gameId, quantity, unit }) => ({
                 gameId,
                 quantity,
-                price: unitPrice,
+                price: unit.amount.toNumber(),
+                unitAmount: unit.amount,
               })),
             },
           },

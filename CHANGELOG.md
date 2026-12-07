@@ -37,3 +37,7 @@
 ## V0.2.0D
 
 Vá GraphQL Tools trên Node 22.23.5, nâng audit gate lên High, thêm request limits, cursor pagination, rate limiting, quota, worker heartbeat và session cleanup.
+
+## V0.3.0A
+
+Thêm NUMERIC và Money decimal string, chặn checkout currency chưa xác minh, giữ replay/cancel/expire legacy. [Audit](docs/audits/V0.3.0A_DATABASE_CURRENCY.md).

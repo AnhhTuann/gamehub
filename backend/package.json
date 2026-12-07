@@ -13,8 +13,8 @@
     "sessions:cleanup": "node src/services/jobs.js sessions",
     "sessions:dry-run": "node src/services/jobs.js sessions-dry-run",
     "lint": "eslint src test",
-    "format:check": "prettier --check src/config.js src/index.js src/app src/database src/modules src/shared src/security src/graphql/resolvers.js src/services/authService.js src/services/cartService.js src/services/commerce.js src/services/orderService.js src/services/expireOrders.js src/services/maintenance.js src/services/jobs.js test",
-    "test": "node --test test/unit.test.js test/security.test.js",
+    "format:check": "prettier --check src/config.js src/index.js src/app src/database src/modules src/shared src/security src/graphql/resolvers.js src/services/authService.js src/services/cartService.js src/services/commerce.js src/services/money.js src/services/orderService.js src/services/expireOrders.js src/services/maintenance.js src/services/jobs.js test",
+    "test": "node --test test/unit.test.js test/security.test.js test/money.test.js",
     "test:integration": "node --test test/integration.test.js",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate"

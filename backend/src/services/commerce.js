@@ -1,5 +1,4 @@
 const { createHash } = require('node:crypto');
-const { Prisma } = require('@prisma/client');
 const { AppError } = require('../shared/errors');
 const { transaction } = require('../database/transaction');
 
@@ -16,15 +15,6 @@ function assertQuantity(quantity) {
       'BAD_USER_INPUT',
       'Quantity must be an integer from 1 to 10',
     );
-}
-
-function priceMinor(price) {
-  if (!Number.isFinite(price) || price < 0 || price > 1000000)
-    throw new AppError('CONFLICT', 'Catalog price is unavailable');
-  return new Prisma.Decimal(price.toString())
-    .times(100)
-    .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
-    .toNumber();
 }
 
 async function lockOwner(tx, session) {
@@ -49,6 +39,5 @@ module.exports = {
   fingerprint,
   lockOwner,
   maxCartQuantity,
-  priceMinor,
   transaction,
 };

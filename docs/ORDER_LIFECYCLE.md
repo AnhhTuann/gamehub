@@ -16,3 +16,7 @@ Legacy SUCCESS giữ nguyên ở DB và hiện UNVERIFIED. Legacy PENDING/FAILED
 ## V0.2.0D
 
 Checkout mới kiểm tra owner quota và worker health. Idempotency lookup chạy trước kiểm tra quota và health. Expiry chạy tự động qua worker. [Rate policy](RATE_LIMITING.md)
+
+## V0.3.0A
+
+Order mới chụp exact unit price và currency. Order legacy đọc snapshot gốc, SUCCESS tiếp tục là UNVERIFIED và replay dùng fingerprint cũ. [Cutover](MONEY_MIGRATION_ROLLBACK.md).

@@ -44,3 +44,7 @@ DT-10 được thay bằng test thành công cho concurrent cart creation. Backe
 ## V0.2.0D
 
 Chạy benchmark bằng node backend/test/benchmark.js với PostgreSQL test loopback. E2E mobile thay thời điểm hết hạn của fixture order rồi chạy worker thật. [QA evidence](audits/V0.2.0D_SECURITY_HARDENING.md)
+
+## V0.3.0A
+
+Chạy money unit/backend integration, browser live và rehearsal PostgreSQL độc lập theo [bằng chứng](audits/V0.3.0A_DATABASE_CURRENCY.md).

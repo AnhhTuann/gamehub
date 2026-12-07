@@ -122,6 +122,9 @@ async function main() {
         title: 'Benchmark fixture',
         stockQuantity,
         price: 12.5,
+        ...(process.env.GAMEHUB_BENCH_SOURCE
+          ? {}
+          : { priceAmount: '12.50', currencyCode: 'USD' }),
         genreId: genre.id,
       },
     });

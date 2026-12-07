@@ -51,7 +51,7 @@ export const CREATE_ORDER = gql`
     createOrder(customerName: $customerName, customerPhone: $customerPhone, quote: $quote, idempotencyKey: $idempotencyKey) {
       id
       status
-      totalAmount
+      totalMoney { amount currency verification }
       reservationExpiresAt
     }
   }
@@ -63,12 +63,14 @@ export const CANCEL_ORDER = gql`
 
 export const MY_ORDERS = gql`
   query MyOrders($after: ID) {
-    orderHistory(after: $after) {
+    orderHistory(first: 20, after: $after) {
       nextCursor
       items {
-        id status totalAmount createdAt reservationExpiresAt itemCount
+        id status createdAt reservationExpiresAt itemCount
+        totalMoney { amount currency verification }
         items {
-          id quantity price
+          id quantity
+          unitMoney { amount currency verification }
           game { title image }
         }
       }

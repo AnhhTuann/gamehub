@@ -11,3 +11,7 @@ V0.2.0C mở giỏ self và create/cancel order. Commerce cần cookie session, 
 ## V0.2.0D
 
 GraphQL dùng JSON POST. catalogPage và orderHistory có cursor. /health/commerce kiểm tra PostgreSQL và worker heartbeat. [Api limits và mã lỗi](API_SECURITY.md)
+
+## V0.3.0A
+
+Catalog, cart và order có Money decimal string. [Contract và deprecation](GRAPHQL_CONTRACT.md#v030a).

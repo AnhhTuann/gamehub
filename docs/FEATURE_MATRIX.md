@@ -77,3 +77,7 @@ Browser đăng ký/login/logout dùng API thật. Customer Portal và Checkout y
 ## V0.2.0D
 
 HTTP/GraphQL limits, single-instance rate, reservation quotas, expiry worker và session cleanup đã xác minh. Desktop Release builds giữ boundary hiện hành. GUI runtime còn BLOCKED. [Final verification](audits/V0.2.0_FINAL_VERIFICATION.md)
+
+## V0.3.0A
+
+Verified currency checkout đã có test local. Unknown currency browse-only, lịch sử vẫn đọc. SKU, payment và desktop runtime giữ scope milestone riêng. [V0.3.0](milestones/V0.3.0.md).

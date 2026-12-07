@@ -9,17 +9,19 @@ import {
 } from '../graphql/mutations';
 import { MY_CART } from '../graphql/queries';
 import { expireSession, isUnauthenticated } from '../services/session';
+import type { Money } from '../services/money';
 import { useAuthStore } from './useAuthStore';
 
 interface CartSnapshot {
   id: string;
   quote: string;
-  totalAmount: number;
+  totalMoney: Money | null;
+  checkoutIssue: string | null;
   items: {
     id: string;
     quantity: number;
-    unitPrice: number;
-    lineTotal: number;
+    unitMoney: Money;
+    lineMoney: Money | null;
     game: { id: string; title: string; image?: string; stockQuantity: number };
   }[];
 }
@@ -27,7 +29,7 @@ interface CartSnapshot {
 export interface OrderSummary {
   id: string;
   status: string;
-  totalAmount: number;
+  totalMoney: Money;
   reservationExpiresAt: string | null;
 }
 

@@ -1,3 +1,4 @@
+import { cartCurrencyNotice, formatMoney } from '../../services/money';
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Trash2, ArrowRight } from 'lucide-react';
@@ -100,7 +101,7 @@ export const CartDrawer = () => {
                       
                       <div className="flex items-center justify-between pt-1">
                         <span className="text-sm font-bold text-gamehub-green">
-                          {item.lineTotal.toFixed(2)}
+                          {formatMoney(item.lineMoney)}
                         </span>
                         <button
                           disabled={busy}
@@ -121,19 +122,19 @@ export const CartDrawer = () => {
             {cart.length > 0 && (
               <div className="p-6 border-t border-gamehub-purple/30 bg-gamehub-surface relative shrink-0">
                 <div className="flex justify-between items-center mb-4">
-                  <span className="font-pixel text-xs text-gamehub-text tracking-widest uppercase">SUBTOTAL (catalog units)</span>
+                  <span className="font-pixel text-xs text-gamehub-text tracking-widest uppercase">SUBTOTAL</span>
                   <span className="text-xl font-bold text-gamehub-green drop-shadow-sm">
-                    {snapshot?.totalAmount.toFixed(2)}
+                    {formatMoney(snapshot?.totalMoney)}
                   </span>
                 </div>
 
-                <Link
+                {snapshot?.checkoutIssue ? <p role="alert">{cartCurrencyNotice(snapshot.checkoutIssue)}</p> : <Link
                   to="/checkout" onClick={closeCart}
                   className="w-full block py-3.5 text-sm font-bold font-sans bg-gamehub-purple text-white tracking-widest uppercase rounded hover:-translate-y-0.5 hover:opacity-80 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg"
                 >
                   PROCEED TO CHECKOUT
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </Link>}
               </div>
             )}
           </motion.div>

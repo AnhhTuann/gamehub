@@ -41,3 +41,7 @@ V0.2.0C bảo vệ cart và order bằng owner binding, quote server, idempotenc
 ## V0.2.0D
 
 Advisory GHSA-c4qx-w738-7hr3 đã vá. API thêm resource budgets, Origin checks và worker readiness. [Threat model](THREAT_MODEL.md) · [Ma trận GH-01 đến GH-14](SECURITY_TRACKING.md)
+
+## V0.3.0A
+
+Checkout lấy nguồn price, currency và quote từ server. Metadata ngoài và currency chưa xác minh không thể cấp quyền mua. [Money](MONEY_AND_CURRENCY.md).

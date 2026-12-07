@@ -13,7 +13,7 @@ async function main() {
     await prisma.game.upsert({
       where: { rawgId: -1001 },
       update: {},
-      create: { rawgId: -1001, title: 'GameHub development fixture', price: 12.5, stockQuantity: 10 },
+      create: { rawgId: -1001, title: 'GameHub development fixture', price: 12.5, priceAmount: '12.50', currencyCode: 'USD', stockQuantity: 10 },
     });
     console.log('Development catalog fixture is present');
   } finally {

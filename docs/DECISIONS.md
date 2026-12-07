@@ -24,3 +24,7 @@ Giỏ yêu cầu tài khoản. Dataset trùng hoặc mất owner bị chặn mig
 ## V0.2.0D
 
 Chọn rate limiting trong một process. Giữ inventory advisory lock, quota theo owner lock. Worker dùng heartbeat cùng host và index expiresAt hiện có. GraphQL Tools pin 12.0.2 trên Node 22.23.5.
+
+## V0.3.0A
+
+Chọn exact NUMERIC cho lưu trữ và Decimal cho tính toán, giữ Float mirrors để đối soát. Null currency cho snapshot thiếu bằng chứng, không quy đổi tỷ giá. [ADR](MONEY_AND_CURRENCY.md).

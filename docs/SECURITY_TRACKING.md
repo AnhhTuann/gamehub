@@ -58,3 +58,7 @@ MITIGATED là biện pháp tạm thời đã kiểm thử. VERIFIED ghi nhận k
 | GH-12 | Medium | Credentials trong lịch sử git | Environment riêng, signature scan thay đổi | Chưa có bằng chứng xoay credential từng dùng | OPEN | Gate triển khai nếu từng dùng credential thật |
 | GH-13 | Medium | Quantity/phone placeholder | Quantity từ server, validate contact, bỏ fake card form. Live tests | Luồng thu tiền chờ provider | VERIFIED | V0.5.0 |
 | GH-14 | Informational | Warehouse legacy policy | Self-only, global operations khóa, build Windows | GUI và contract kho thật | MITIGATED | V0.7.0 |
+
+## V0.3.0A
+
+GH-04 và GH-13 có regression cho exact price, currency chưa xác minh và quote. GH-12 vẫn OPEN tới khi có bằng chứng rotation. [Kết quả](audits/V0.3.0A_DATABASE_CURRENCY.md).

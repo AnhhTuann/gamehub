@@ -1,3 +1,4 @@
+import { cartCurrencyNotice, formatMoney } from '../services/money';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -9,7 +10,7 @@ export const Cart = () => {
   const { snapshot, updateQuantity, removeFromCart, busy, error, load } = useCartStore();
   const status = useAuthStore(state => state.status);
   const cart = snapshot?.items ?? [];
-  const cartTotal = snapshot?.totalAmount ?? 0;
+  const cartTotal = formatMoney(snapshot?.totalMoney);
   const cartCount = cart.length;
 
   if (busy && !snapshot) return <p role="status" className="p-8">Loading cart…</p>;
@@ -67,11 +68,11 @@ export const Cart = () => {
                     {item.game.title}
                   </h3>
                   <span className="font-medium tracking-wider shrink-0">
-                    {item.lineTotal.toFixed(2)}
+                    {formatMoney(item.lineMoney)}
                   </span>
                 </div>
                 
-                <span className="text-zinc-500 text-sm mt-1">{item.unitPrice.toFixed(2)} per unit</span>
+                <span className="text-zinc-500 text-sm mt-1">{formatMoney(item.unitMoney)} per unit</span>
                 {item.quantity > item.game.stockQuantity && <p className="text-red-400">Requested quantity is out of stock.</p>}
                 
                 <div className="mt-auto flex items-center justify-between">
@@ -119,7 +120,7 @@ export const Cart = () => {
             <div className="flex flex-col gap-4 text-sm mb-6 border-b border-zinc-800 pb-6">
               <div className="flex justify-between">
                 <span className="text-zinc-400">Subtotal</span>
-                <span>{cartTotal.toFixed(2)}</span>
+                <span>{cartTotal}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-400">Shipping</span>
@@ -128,15 +129,15 @@ export const Cart = () => {
             </div>
             
             <div className="flex justify-between items-end mb-8">
-              <span className="font-serif text-xl">Total (catalog units)</span>
-              <span className="text-2xl font-bold tracking-wider">{cartTotal.toFixed(2)}</span>
+              <span className="font-serif text-xl">Total</span>
+              <span className="text-2xl font-bold tracking-wider">{cartTotal}</span>
             </div>
             
-            <Link to="/checkout" className="w-full block">
+            {snapshot?.checkoutIssue ? <p role="alert">{cartCurrencyNotice(snapshot.checkoutIssue)}</p> : <Link to="/checkout" className="w-full block">
               <button className="w-full py-4 bg-white text-black font-semibold tracking-wide uppercase text-sm hover:bg-zinc-200 transition-colors duration-300">
                 Proceed to Checkout
               </button>
-            </Link>
+            </Link>}
           </div>
         </div>
       </div>

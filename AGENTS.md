@@ -13,3 +13,7 @@ V0.2.0C yêu cầu preflight, backup/restore và PostgreSQL riêng để kiểm 
 ## V0.2.0D
 
 Giữ API loopback, GraphQL budget, quota trong transaction và heartbeat cho checkout staging/production. Chạy benchmark và security regression trên PostgreSQL riêng. [Gate](docs/SECURITY_RELEASE_GATE.md)
+
+## V0.3.0A
+
+V0.3.0A yêu cầu Decimal khi tính tiền, cấm tự gán currency cho legacy và bảo toàn fingerprint/deadline. [Chính sách](docs/MONEY_AND_CURRENCY.md) và [runbook](docs/MONEY_MIGRATION_ROLLBACK.md).

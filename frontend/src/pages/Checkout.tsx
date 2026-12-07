@@ -1,3 +1,4 @@
+import { cartCurrencyNotice, formatMoney } from '../services/money';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { OrderSuccessModal } from '../components/shop/OrderSuccessModal';
@@ -34,6 +35,7 @@ export const Checkout = () => {
         className="grid gap-6 md:grid-cols-2"
         onSubmit={async (event) => {
           event.preventDefault();
+          if (snapshot.checkoutIssue) return;
           const created = await checkout(name, phone);
           if (created) setOrder(created);
         }}
@@ -72,17 +74,18 @@ export const Checkout = () => {
             {snapshot.items.map((item) => (
               <li key={item.id}>
                 {item.game.title} × {item.quantity} —{' '}
-                {item.lineTotal.toFixed(2)}
+                {formatMoney(item.lineMoney)}
               </li>
             ))}
           </ul>
           <p className="font-bold">
-            Total {snapshot.totalAmount.toFixed(2)} catalog units
+            Total {formatMoney(snapshot.totalMoney)}
           </p>
+          {snapshot.checkoutIssue && <p role="alert">{cartCurrencyNotice(snapshot.checkoutIssue)}</p>}
           {error && <p role="alert">{error}</p>}
           <button
             disabled={
-              busy ||
+              busy || Boolean(snapshot.checkoutIssue) ||
               snapshot.items.some(
                 (item) => item.quantity > item.game.stockQuantity,
               )

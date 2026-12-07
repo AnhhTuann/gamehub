@@ -9,3 +9,7 @@ Reservation có hạn 15 phút. Owner có thể hủy. Tác vụ hết hạn ch�
 ## V0.2.0D
 
 Mỗi account giữ tối đa ba đơn pending và 50 đơn vị. Worker heartbeat kiểm soát checkout mới ở staging/production. [Background jobs](BACKGROUND_JOBS.md) · [Benchmark](audits/V0.2.0D_PERFORMANCE_BASELINE.md)
+
+## V0.3.0A
+
+Migration giữ nguyên stock và reservation deadline. Checkout khóa theo flow cũ và kiểm tra lại amount/currency trước khi ghi. [Đối soát reservation](MONEY_MIGRATION_PREFLIGHT.md).

@@ -99,13 +99,20 @@ function inspectOperation(body, production = false) {
   let fields = 0;
   let visits = 0;
 
-  function visit(set, depth, multiplier, stack, allowIntrospection) {
+  function visit(set, depth, multiplier, stack, allowIntrospection, pageSize) {
     if (!set) return;
     if (depth > (allowIntrospection ? 18 : limits.depth)) exceeded();
     for (const node of set.selections) {
       if (++visits > limits.fields * 4) exceeded();
       if (node.kind === Kind.INLINE_FRAGMENT) {
-        visit(node.selectionSet, depth, multiplier, stack, allowIntrospection);
+        visit(
+          node.selectionSet,
+          depth,
+          multiplier,
+          stack,
+          allowIntrospection,
+          pageSize,
+        );
       } else if (node.kind === Kind.FRAGMENT_SPREAD) {
         const name = node.name.value;
         if (stack.has(name) || stack.size >= 12) exceeded();
@@ -116,6 +123,7 @@ function inspectOperation(body, production = false) {
           multiplier,
           stack,
           allowIntrospection,
+          pageSize,
         );
         stack.delete(name);
       } else {
@@ -131,16 +139,32 @@ function inspectOperation(body, production = false) {
         )
           exceeded();
         if (production && ['__schema', '__type'].includes(field)) exceeded();
-        // Charge maximum list size regardless of aliases, variables or conditional directives.
+        // Only literal sizes enforced by these root paginators lower the items bound.
+        const first = node.arguments?.find(
+          (arg) => arg.name.value === 'first',
+        )?.value;
+        const size = first?.kind === Kind.INT ? Number(first.value) : 50;
+        const childPageSize =
+          depth === 1 &&
+          ['catalogPage', 'orderHistory'].includes(field) &&
+          size >= 1 &&
+          size <= 50
+            ? size
+            : undefined;
+        const listSize =
+          field === 'items' && pageSize != null
+            ? pageSize
+            : (lists.get(field) ?? 1);
         visit(
           node.selectionSet,
           depth + 1,
-          multiplier * (lists.get(field) ?? 1),
+          multiplier * listSize,
           stack,
           allowIntrospection ||
             (!production &&
               depth === 1 &&
               ['__schema', '__type'].includes(field)),
+          childPageSize,
         );
       }
     }

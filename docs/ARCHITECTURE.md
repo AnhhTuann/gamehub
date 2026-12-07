@@ -23,3 +23,7 @@ Catalog PostgreSQL xác nhận Game.id, giá và stock. RAWG và CheapShark cung
 ## V0.2.0D
 
 HTTP admission và GraphQL budget chạy trước session lookup. Prisma dùng một pool giới hạn mỗi process. Worker độc lập công bố heartbeat để API tách DB readiness và commerce readiness. [Threat model](THREAT_MODEL.md)
+
+## V0.3.0A
+
+Prisma Decimal là nguồn authoritative cho giao dịch mới. Float được giữ dưới dạng compatibility mirror. [Money ADR](MONEY_AND_CURRENCY.md).

@@ -9,3 +9,7 @@ Expiry lấy tối đa 25 order mỗi transaction và tối đa ba batch mỗi l
 Heartbeat ghi atomically sau lượt expiry và cleanup thành công, không cập nhật khi backlog chưa drain. Sau 150 giây không có lượt lành mạnh, `/health/commerce` trả 503 và staging/production từ chối checkout mới. Cancel và replay của đơn đã tạo vẫn khả dụng nếu DB còn sẵn sàng. Theo dõi heartbeat freshness và event maintenance.failed/backlog tại supervisor.
 
 Khôi phục thủ công bằng `npm --prefix backend run orders:expire`. Lệnh xử lý số batch hữu hạn, log backlog nếu chạm trần. Chạy lại từng lượt hoặc khởi động lại scheduler và kiểm tra health. Release trạng thái terminal có thể chạy lại an toàn. Không chỉnh trực tiếp stock hoặc order status để thay tác vụ khôi phục.
+
+## V0.3.0A
+
+Worker release vẫn theo order status và deadline. Diễn tập restart, idempotent expiry và restore nằm tại [runbook](MONEY_MIGRATION_ROLLBACK.md).

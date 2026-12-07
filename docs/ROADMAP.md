@@ -41,6 +41,13 @@ Thứ tự có thể điều chỉnh theo kết quả audit.
 
 ## V0.3.0 | Database & Game Catalog
 
+- **A** — Database Audit, Currency & Money Migration.
+- **B** — Game Catalog, Platform, Edition & SKU.
+- **C** — Metadata Acquisition, Import & Synchronization.
+- **D** — Catalog API, Search, Filtering & Final Verification.
+
+[Milestone V0.3.0](milestones/V0.3.0.md)
+
 | Hạng mục | Nội dung |
 |---|---|
 | Objectives | Catalog và dữ liệu có ràng buộc |

@@ -35,3 +35,7 @@ DT-03 đóng cho auth/cart runtime. DT-10 đóng bằng constraints và successf
 ## V0.2.0D
 
 Giữ advisory inventory lock và rate counters của một API process. Load đa instance, lock-wait, tail latency và edge DoS review thuộc V0.8.0. Gỡ GraphQL Tools override khi Apollo hỗ trợ bản vá. GH-12 chờ bằng chứng rotation. [Benchmark](audits/V0.2.0D_PERFORMANCE_BASELINE.md)
+
+## V0.3.0A
+
+Currency mapping dataset thật, loại bỏ Float mirrors sau khi migrate mọi caller và đưa RAWG acquisition về server vẫn mở. [V0.3.0](milestones/V0.3.0.md).

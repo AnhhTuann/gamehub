@@ -288,3 +288,17 @@ test('slow body is terminated and no DB call survives a disconnected upload', as
   assert.equal(server.reads(), 0);
   assert.equal((await post(server, { query })).status, 200);
 });
+
+test('bounded order history accounts for Money selections and Apollo typenames without raising the cost ceiling', () => {
+  const { inspectOperation } = require('../src/security/graphqlLimits');
+  const document = (bounded) => `{ orderHistory(${bounded}) {
+    __typename nextCursor items { __typename id status createdAt reservationExpiresAt itemCount
+      totalMoney { __typename amount currency verification }
+      items { __typename id quantity unitMoney { __typename amount currency verification } game { __typename title image } }
+    }
+  } }`;
+  assert.ok(inspectOperation({ query: document('first:20') }).cost < 24000);
+  assert.throws(() => inspectOperation({ query: document('first:50') }), {
+    code: 'GRAPHQL_LIMIT_EXCEEDED',
+  });
+});

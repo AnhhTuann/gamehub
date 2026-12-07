@@ -44,6 +44,8 @@ model Game {
   rating      Float    @default(0)
   released    String?
   createdAt   DateTime @default(now())
+  priceAmount Decimal? @db.Decimal(650, 340)
+  currencyCode String?
 
   addedById   String?
   addedBy     User?    @relation("AddedGames", fields: [addedById], references: [id])
@@ -60,6 +62,7 @@ model Cart {
   userId      String   @unique
   totalAmount Float    @default(0)
   createdAt   DateTime @default(now())
+  totalAmountExact Decimal? @db.Decimal(650, 340)
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Restrict)
   items CartItem[]
@@ -89,6 +92,10 @@ model Order {
   discount        Float    @default(0)
   shippingFee     Float    @default(0)
   createdAt       DateTime @default(now())
+  totalAmountExact Decimal? @db.Decimal(650, 340)
+  discountExact Decimal? @db.Decimal(650, 340)
+  shippingFeeExact Decimal? @db.Decimal(650, 340)
+  currencyCode String?
 
   idempotencyKey String?
   requestFingerprint String?
@@ -109,6 +116,7 @@ model OrderItem {
   gameId   String
   quantity Int
   price    Float
+  unitAmount Decimal? @db.Decimal(650, 340)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   game  Game  @relation(fields: [gameId], references: [id])
@@ -122,6 +130,8 @@ model Payment {
   amount        Float
   status        String   @default("PENDING") // PENDING, SUCCESS, FAILED
   createdAt     DateTime @default(now())
+  amountExact Decimal? @db.Decimal(650, 340)
+  currencyCode String?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
@@ -135,6 +145,8 @@ model Coupon {
   usageLimit Int?
   usedCount  Int      @default(0)
   isActive   Boolean  @default(true)
+  valueExact Decimal? @db.Decimal(650, 340)
+  currencyCode String?
 }
 
 model Review {

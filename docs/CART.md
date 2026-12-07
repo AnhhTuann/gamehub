@@ -25,3 +25,7 @@ Mỗi user có một Cart. Giỏ được tạo khi đọc hoặc ghi lần đ�
 Game.id từ catalog PostgreSQL là định danh mua. RAWG ID dùng đối chiếu metadata đã định danh. CheapShark là liên kết deal ngoài. Không suy ra product từ title, ID của deal hoặc giá phía trình duyệt. Catalog fixture dùng rawgId âm riêng và mua qua Game.id.
 
 [Ma trận API](GRAPHQL_COMMERCE.md) · [Preflight](COMMERCE_MIGRATION_PREFLIGHT.md)
+
+## V0.3.0A
+
+Cart vẫn lưu quantity và tài nguyên theo account. Giỏ chưa xác minh hoặc nhiều currency giữ dòng cũ, cho xóa dòng và không tạo quote có thể mua. [Money](MONEY_AND_CURRENCY.md).

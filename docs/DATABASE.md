@@ -28,3 +28,7 @@ Cart có owner bắt buộc và unique. CartItem unique theo cart/game, quantity
 ## V0.2.0D
 
 Giữ ba migration và schema C. Restore giữ owner, cart, order item, AuthSession và trigger. Worker role mô phỏng được phép đọc order, line, game, session, update order status và stock, lock và delete AuthSession. Role đó bị từ chối User.password và DDL. Production tách schema owner, API role và worker role khi provision. [Release gate](SECURITY_RELEASE_GATE.md)
+
+## V0.3.0A
+
+Migration thứ tư bổ sung NUMERIC và currency nullable. [Data dictionary](DATABASE_DATA_DICTIONARY.md), [preflight](MONEY_MIGRATION_PREFLIGHT.md), [recovery](MONEY_MIGRATION_ROLLBACK.md).

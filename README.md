@@ -32,3 +32,7 @@ V0.2.0B dùng phiên browser thật và role policy phía server. Xem [Authentic
 ## V0.2.0D
 
 API giới hạn HTTP và GraphQL, có phân trang và rate budget. Checkout có quota theo tài khoản. Worker giải phóng reservation và dọn phiên. [API security](docs/API_SECURITY.md) · [Final verification](docs/audits/V0.2.0_FINAL_VERIFICATION.md)
+
+## V0.3.0A
+
+V0.3.0A bổ sung exact money, currency đã xác minh và migration bảo toàn lịch sử. [Milestone và bằng chứng](docs/milestones/V0.3.0.md).

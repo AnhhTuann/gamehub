@@ -13,3 +13,7 @@ V0.2.0C triển khai migration, giỏ PostgreSQL, checkout giữ hàng và Porta
 ## V0.2.0D
 
 V0.2.0D có evidence local và release gate theo SHA CI. [Final verification](audits/V0.2.0_FINAL_VERIFICATION.md)
+
+## V0.3.0A
+
+V0.3.0A có implementation, migration rehearsal và browser evidence. Currency thật chưa được owner xác minh. [Gate và bằng chứng](milestones/V0.3.0.md).
