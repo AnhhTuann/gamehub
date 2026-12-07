@@ -64,6 +64,8 @@ function createResolvers(prisma, sessions, limit) {
       logout: (_, __, context) => {
         if (!context.browserOrigin)
           throw new AppError('FORBIDDEN', 'Browser origin required');
+        if (context.accountMismatch)
+          throw new AppError('UNAUTHENTICATED', 'Session account has changed');
         return sessions.revoke(context);
       },
       logoutAll: (_, __, context) => {

@@ -34,7 +34,18 @@ for (const viewport of [
       )
       .toBe(true);
 
-    await page.reload();
+    if (viewport.width === 1280) {
+      await page.route('**/graphql', (route) => route.abort('failed'), {
+        times: 1,
+      });
+      await page.reload();
+      await expect(page.getByRole('alert')).toContainText(
+        'Unable to verify your session',
+      );
+      await page.getByRole('button', { name: 'Try again' }).click();
+    } else {
+      await page.reload();
+    }
     await expect(page.getByText('NO ORDERS FOUND')).toBeVisible();
     await page.goto('/admin');
     await expect(page.getByRole('alert')).toContainText('don’t have access');

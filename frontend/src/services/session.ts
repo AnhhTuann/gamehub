@@ -72,10 +72,15 @@ export async function authenticate(mode: 'login' | 'register', variables: {
 }
 
 export async function signOut(all = false) {
+  const userId = useAuthStore.getState().user?.id;
   epoch += 1;
   useAuthStore.setState({ ...anonymousSession, status: 'REFRESHING' });
   try {
-    await client.mutate({ mutation: all ? LOGOUT_ALL : LOGOUT, fetchPolicy: 'no-cache' });
+    await client.mutate({
+      mutation: all ? LOGOUT_ALL : LOGOUT,
+      fetchPolicy: 'no-cache',
+      context: userId ? { headers: { 'X-GameHub-Account': userId } } : undefined,
+    });
     useAuthStore.setState({ ...anonymousSession, status: 'ANONYMOUS' });
   } catch (error) {
     useAuthStore.setState({ ...anonymousSession, status: isUnauthenticated(error) ? 'EXPIRED' : 'ERROR' });

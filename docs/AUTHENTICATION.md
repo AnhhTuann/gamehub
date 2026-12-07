@@ -24,6 +24,8 @@ Login dùng generic invalid credentials với bcrypt dummy hash cho email chưa 
 
 Zustand chỉ giữ user/status trong memory. App khởi động xác minh phiên qua GraphQL, xóa hai storage keys `token` và `user`, giữ cart và theme. Route trạng thái INITIALIZING/REFRESHING, ANONYMOUS, AUTHENTICATED, EXPIRED và ERROR có cách xử lý riêng. Apollo query auth và order dùng no-cache, clearStore khi đổi user hoặc logout. Header account kỳ vọng khiến request từ tab cũ fail closed sau khi cookie đổi chủ. API không retry mutation. Browser reconnect cần lần xác minh mới.
 
+Logout gửi kèm ID của tài khoản đang hiển thị trước khi xóa state cục bộ. Nếu cookie đã chuyển sang tài khoản khác, API trả `UNAUTHENTICATED` và giữ cookie của tài khoản hiện hành.
+
 ## Desktop
 
 WPF và WinForms giữ integration legacy tới V0.7.0. Login schema browser cần origin và cookie. Desktop hiện chưa được cấp bearer hoặc renewal credential riêng. Contract đích sẽ cấp session desktop ngắn hạn theo role từ server, cần Windows Credential Manager hoặc DPAPI cho credential có khả năng gia hạn, server-side logout và xử lý UNAUTHENTICATED, FORBIDDEN, network error riêng. WinForms GlobalState mock chưa đại diện cho phiên server. Windows build chỉ xác minh biên dịch.

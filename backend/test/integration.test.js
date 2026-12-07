@@ -389,6 +389,14 @@ test('owner-scoped aliases and nested order reads isolate two customers', async 
       },
     );
     assert.equal(staleTab.body.errors[0].extensions.code, 'UNAUTHENTICATED');
+    const staleLogout = await request(
+      'mutation { logout }',
+      undefined,
+      other.cookie,
+      { 'X-GameHub-Account': userId },
+    );
+    assert.equal(staleLogout.body.errors[0].extensions.code, 'UNAUTHENTICATED');
+    assert.equal(staleLogout.setCookie, null);
     const wildcardLogin = await request(loginOperation, {
       email: vars.email.replace(/^other-/, '%'),
       password: vars.password,

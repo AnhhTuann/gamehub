@@ -106,15 +106,16 @@ async function createApp({ app, httpServer, prisma, config, logger }) {
         const browserOrigin = config.origins.includes(req.headers.origin);
         const current = browserOrigin ? await sessions.read(req) : null;
         const expectedAccount = req.get('X-GameHub-Account');
-        const session =
-          expectedAccount && expectedAccount !== current?.userId
-            ? null
-            : current;
+        const accountMismatch = Boolean(
+          current && expectedAccount && expectedAccount !== current.userId,
+        );
+        const session = accountMismatch ? null : current;
         res.set('Cache-Control', 'no-store');
         return {
           session,
           user: session?.user,
           browserOrigin,
+          accountMismatch,
           res,
           ip: req.ip,
           requestId: req.requestId,

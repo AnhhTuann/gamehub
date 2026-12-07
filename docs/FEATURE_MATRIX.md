@@ -15,7 +15,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | Customer Portal orders | VERIFIED | MY_ORDERS sau login, phân quyền owner và response lỗi riêng |
 | Customer Portal key, wishlist | MOCK | Chuỗi sinh ngẫu nhiên và danh sách fixture |
 | Admin route | VERIFIED | ADMIN tới shell được bảo vệ. Guest redirect, CUSTOMER nhận denied |
-| Admin Orders, Catalog, Overview, phần quản trị còn lại | MOCK | Fixture, biểu đồ và local component state, thiếu CRUD nghiệp vụ |
+| Admin Orders, Catalog, Overview, phần quản trị còn lại | BLOCKED | Route chỉ hiển thị thông báo nghiệp vụ chưa khả dụng |
 | News | PARTIAL | RAWG release feed, thiếu kiểm chứng nội dung ngoài |
 | Specials | PARTIAL | CheapShark và fallback mock |
 | Not Found | IMPLEMENTED | Catch-all client, có ảnh baseline |
@@ -28,7 +28,8 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 | ProductReviews | MOCK | Nội dung trình bày, chưa nối Review |
 | BrandLogo, LogoIcon, Button, CustomDropdown | IMPLEMENTED | UI dùng chung, chưa có test tương tác |
 | GraphQL và DB catalog | VERIFIED | DB có 5 rows, games trả 5 |
-| addGame và auth backend | IMPLEMENTED | Role guard một mutation, bcrypt/JWT, chưa test flow |
+| Auth backend | VERIFIED | bcrypt, cookie HttpOnly và AuthSession. Integration chạy trên PostgreSQL riêng |
+| addGame | BLOCKED | API từ chối mọi role |
 | API cart | BROKEN | Prisma Cart.userId không unique nhưng gọi findUnique |
 | users/orders/updateOrderStatus | BLOCKED | Fail closed trong V0.2.0A |
 | Payment verification, key inventory, refund thật | MISSING | Chưa có gateway/webhook và quyền sở hữu khóa |
