@@ -23,6 +23,7 @@ const lists = new Map([
   ['platforms', 20],
   ['editions', 20],
   ['variants', 20],
+  ['externalDeals', 12],
   ['media', 20],
 ]);
 

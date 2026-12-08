@@ -21,3 +21,7 @@ V0.3.0A có implementation, migration rehearsal và browser evidence. Currency t
 ## V0.3.0B
 
 Catalog V0.3.0B đã chuyển commerce sang SKU. Trạng thái kiểm tra và release theo [audit](audits/V0.3.0B_CATALOG_SKU.md).
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

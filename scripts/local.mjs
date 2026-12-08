@@ -113,7 +113,7 @@ async function main() {
       `DEV_ORIGINS=http://127.0.0.1:${config.webPort},http://localhost:${config.webPort}`,
       '',
     ].join('\n'));
-    writeNew('frontend/.env', `VITE_GRAPHQL_URL=http://127.0.0.1:${config.apiPort}/graphql\nVITE_RAWG_API_KEY=\n`);
+    writeNew('frontend/.env', `VITE_GRAPHQL_URL=http://127.0.0.1:${config.apiPort}/graphql\n`);
     install('backend');
     install('frontend');
     return run(npm, [npmCli, 'run', 'db:generate'], { cwd: 'backend' });

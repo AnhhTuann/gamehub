@@ -31,7 +31,7 @@ Trong terminal khác, chạy `npm run smoke`, `npm run typecheck`, `npm run lint
 | `.env` | `GAMEHUB_DB_PASSWORD`, `GAMEHUB_DB_PORT` (55432), `GAMEHUB_DB_NAME` (gamehub_dev) | Compose loopback, đối chiếu URL trước db:init |
 | `.env` | `GAMEHUB_WEB_PORT` (3001), `GAMEHUB_API_PORT` (4000) | Cổng của workflow, áp dụng vào env app khi setup tạo file |
 | `backend/.env` | `DATABASE_URL`, `JWT_SECRET`, `PORT`, `DEV_ORIGINS` | Runtime backend. Cần JWT ngẫu nhiên tối thiểu 32 ký tự. Đổi secret khiến token cũ hết hiệu lực |
-| `frontend/.env` | `VITE_GRAPHQL_URL`, `VITE_RAWG_API_KEY` | Cấu hình trình duyệt. Mọi biến `VITE_` được xem là công khai |
+| `frontend/.env` | `VITE_GRAPHQL_URL` | Cấu hình trình duyệt. Mọi biến `VITE_` được xem là công khai |
 | Windows process | `GAMEHUB_GRAPHQL_URL` | Endpoint WPF. WinForms vẫn dùng dịch vụ mock |
 | Smoke process | `GAMEHUB_GRAPHQL_URL`, `GAMEHUB_REQUIRE_FIXTURE` | Ghi đè endpoint và yêu cầu fixture catalog |
 
@@ -64,3 +64,7 @@ Từ V0.2.0B `db:init` dùng `prisma migrate deploy`. Database đã có từ db 
 ## V0.2.0D
 
 Worker local dùng npm --prefix backend run jobs:watch cùng DB đã init. Đặt GAMEHUB_HEARTBEAT_FILE là đường dẫn tuyệt đối dùng chung với API nếu cần kiểm tra commerce health. [Runbook worker](BACKGROUND_JOBS.md)
+
+## V0.3.0C
+
+Cấu hình `RAWG_API_KEY` và `CATALOG_DATABASE_URL` ở backend của operator. Clone và CI không cần key thật. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

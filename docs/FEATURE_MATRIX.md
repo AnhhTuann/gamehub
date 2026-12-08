@@ -6,7 +6,7 @@ VERIFIED là hành vi đã kiểm thử thành công. IMPLEMENTED là mã chưa 
 |---|---|---|
 | Home shell | VERIFIED | React mount trên Chrome local |
 | Home catalog | PARTIAL | RAWG, CheapShark. Fixtures deals khi lỗi. Thiếu khóa RAWG audit |
-| Shop | PARTIAL | Fetch RAWG với VITE_RAWG_API_KEY, filter/sort |
+| Shop | PARTIAL | GraphQL catalog nội bộ, cursor và tìm kiếm cơ bản |
 | Product Detail | PARTIAL | RAWG detail, screenshot, giá/metadata ngoài và review trình bày |
 | Cart page | VERIFIED | Quantity và giá từ giỏ PostgreSQL theo owner |
 | Checkout | VERIFIED | Đặt đơn PENDING_PAYMENT và giữ hàng. Thanh toán chưa khả dụng |
@@ -85,3 +85,7 @@ Verified currency checkout đã có test local. Unknown currency browse-only, l�
 ## V0.3.0B
 
 Catalog quan hệ, hai SKU cùng Game, giá SKU, reservation và snapshot hoạt động trên PostgreSQL tổng hợp. Dataset thật chờ owner duyệt. [Bằng chứng](audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

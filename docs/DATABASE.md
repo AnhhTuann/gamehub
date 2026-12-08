@@ -36,3 +36,7 @@ Migration thứ tư bổ sung NUMERIC và currency nullable. [Data dictionary](D
 ## V0.3.0B
 
 Catalog SKU áp dụng qua migration append-only. Giữ Game, CartItem, OrderItem và AuthSession cũ. New FK ghép buộc SKU thuộc đúng Game. [Schema](CATALOG_MODEL.md) · [Cutover](CATALOG_MIGRATION_ROLLBACK.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

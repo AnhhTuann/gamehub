@@ -1,3 +1,4 @@
+const { createDealFeed } = require('../modules/metadata/deals');
 const { createAuthService } = require('../services/authService');
 const { createAccount } = require('../modules/account');
 const { createCatalog } = require('../modules/catalog');
@@ -21,6 +22,19 @@ function restricted(_, __, context) {
 function createResolvers(prisma, sessions, limit, checkoutReady) {
   const auth = createAuthService(prisma, sessions, limit);
   const catalog = createCatalog(prisma);
+  const dealFeed = createDealFeed();
+  function displayMedia(game) {
+    return prisma.gameMedia.findMany({
+      where: {
+        gameId: game.id,
+        displayAllowed: true,
+        verified: true,
+        url: { startsWith: 'https://' },
+      },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+      take: 20,
+    });
+  }
   const account = createAccount(prisma);
   const carts = createCartService(prisma);
   const orders = createOrderService(prisma, checkoutReady);
@@ -90,12 +104,9 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
           take: 20,
           include: skuInclude,
         }),
-      media: (game) =>
-        prisma.gameMedia.findMany({
-          where: { gameId: game.id },
-          orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
-          take: 20,
-        }),
+      image: (game) => game.media?.[0]?.url ?? null,
+      media: (game) => displayMedia(game),
+      metadataAttribution: (game) => (game.rawgId > 0 ? 'RAWG' : null),
       addedBy: () => null,
     },
     Order: {
@@ -141,6 +152,7 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
         saleIssue(item.sku) ? 0 : Math.min(10, item.sku.inventory.available),
     },
     Query: {
+      externalDeals: dealFeed,
       me: (_, __, { user }) => authorize(user, 'account.read.self'),
       sessionExpiresAt: (_, __, { session }) =>
         session?.expiresAt.toISOString() ?? null,

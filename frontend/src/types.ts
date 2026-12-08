@@ -9,6 +9,11 @@ export interface Game {
   price: number;
   priceMoney?: Money;
   variants?: ProductSKU[];
+  metadataAttribution?: string | null;
+  media?: { url: string; attribution: string | null }[];
+  catalogPlatforms?: { name: string }[];
+  catalogDevelopers?: { name: string }[];
+  catalogPublishers?: { name: string }[];
   rating: number;
   released?: string;
   createdAt?: string;

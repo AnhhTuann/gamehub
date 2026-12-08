@@ -7,13 +7,18 @@ import { Game } from '../../types';
 
 export const HeroBanner = () => {
   const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
+    let active = true;
     getFeaturedGames().then((data) => {
-      setGames(data);
+      if (active) setGames(data);
+    }).catch(() => undefined).finally(() => {
+      if (active) setLoading(false);
     });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -37,13 +42,13 @@ export const HeroBanner = () => {
   };
 
   if (games.length === 0) {
-    return (
+    return loading ? (
       <section className="relative w-full bg-gamehub-bg pt-0 pb-12">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="w-full h-[650px] sm:h-[550px] md:h-[460px] bg-gamehub-surface animate-pulse rounded-lg" />
         </div>
       </section>
-    );
+    ) : null;
   }
 
   const activeGame = games[currentIndex];
@@ -89,7 +94,7 @@ export const HeroBanner = () => {
               >
                 <Link to={`/product/${activeGame.id}`} state={{ productTitle: activeGame.title, productData: activeGame }} className="block w-full h-full">
                   <img
-                    src={activeGame.image}
+                    src={activeGame.image || '/logo.png'}
                     alt={activeGame.title}
                     className="w-full h-full object-cover"
                   />
@@ -170,16 +175,8 @@ export const HeroBanner = () => {
                 {activeGame.platforms?.some(p => p.toLowerCase().includes('xbox')) && <Gift className="w-4 h-4" />}
               </div>
               
+              {activeGame.metadataAttribution && <a href="https://rawg.io/" className="underline">Metadata from RAWG</a>}
               <div className="flex items-center gap-3">
-                {activeGame.price > 0 ? (
-                  <div className="text-lg font-bold text-gamehub-green drop-shadow-sm">
-                    ${activeGame.price.toFixed(2)}
-                  </div>
-                ) : (
-                  <div className="text-lg font-bold text-orange-400">
-                    Free To Play
-                  </div>
-                )}
                 <Link 
                   to={`/product/${activeGame.id}`} 
                   state={{ productTitle: activeGame.title, productData: activeGame }}

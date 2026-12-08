@@ -35,3 +35,7 @@ TLS terminates before the loopback API. Environment configuration and scheduler 
 | Scheduler loss | Orders, reservations and operational readiness | High | Bounded jobs, atomic heartbeat, stale checkout guard, tested replay, restart, backlog, DB failure and races | Host monitoring and shared heartbeat permissions must be provisioned |
 | Backup/restore failure | Accounts, sessions, stock and history | High | Rehearsed V0.2.0C backup/restore. No V0.2.0D schema migration. Intended runtime role separate from schema owner | Validate staged restore, session rotation and inventory reconciliation on the chosen deployment |
 | Future provider or key exposure | Payment events and activation credentials | Critical | Payment and fulfillment operations remain disabled. No card form or fake key generator in the active storefront | Provider verification and encrypted key delivery belong to V0.5.0 |
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

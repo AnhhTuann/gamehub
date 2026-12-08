@@ -568,3 +568,41 @@ for (const [device, viewport] of [
     }
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`browse staged synthetic metadata through PostgreSQL at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const providerRequests: string[] = [];
+    page.on('request', (request) => {
+      const host = new URL(request.url()).hostname;
+      if (['api.rawg.io', 'media.rawg.io', 'www.cheapshark.com'].includes(host))
+        providerRequests.push(host);
+    });
+    await page.goto('/product/141001');
+    await expect(
+      page.getByRole('heading', { name: 'Synthetic imported game', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Adventure', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Fixture Developer', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Publisher Fixture Publisher', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Fixture Platform', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Metadata from RAWG' }),
+    ).toHaveAttribute('href', 'https://rawg.io/');
+    await expect(
+      page.getByText('Not available for purchase', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(
+      0,
+    );
+    expect(providerRequests).toEqual([]);
+  });
+}

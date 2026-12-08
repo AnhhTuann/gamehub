@@ -43,3 +43,7 @@ erDiagram
 | OrderItem | Giữ PK và số tiền. FK ghép SKU/Game. Snapshot JSON có CHECK liên kết ID, số lượng và currency. Trigger bảo vệ cập nhật. | Lịch sử giữ snapshot NULL khi chưa có dữ liệu tại thời điểm mua. SKU chỉ backfill cho reservation pending. |
 
 Các tham chiếu catalog mới dùng RESTRICT. Giữ compatibility của khóa ngoại cũ, gồm xóa Cart cascade theo thiết kế hiện hành. API không mở mutation quản trị cho các model này. Giá, tồn và metadata thương mại chỉ thay đổi qua quy trình dữ liệu được owner kiểm soát. [Schema](../backend/prisma/schema.prisma) · [Migration](../backend/prisma/migrations/20261208000000_catalog_sku/migration.sql)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

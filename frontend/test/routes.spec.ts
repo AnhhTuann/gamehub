@@ -12,6 +12,49 @@ test.beforeEach(async ({ page, baseURL }) => {
       };
       if (route.request().method() === 'OPTIONS')
         return route.fulfill({ status: 204, headers });
+      const operation = route.request().postDataJSON();
+      if (operation.operationName === 'SellingCatalog')
+        return route.fulfill({
+          headers,
+          json: {
+            data: {
+              catalogPage: {
+                __typename: 'CatalogPage',
+                items: [],
+                nextCursor: null,
+              },
+            },
+          },
+        });
+      if (operation.operationName === 'SellingProductByRawg')
+        return route.fulfill({
+          headers,
+          json: {
+            data: {
+              gameByRawgId:
+                operation.variables.id === 42
+                  ? {
+                      id: '00000000-0000-0000-0000-000000000042',
+                      __typename: 'Game',
+                      rawgId: 42,
+                      title: 'Browser fixture game',
+                      description: 'Synthetic',
+                      rating: 4,
+                      released: '2025-01-01',
+                      price: 0,
+                      image: null,
+                      metadataAttribution: null,
+                      variants: [],
+                      genres: [],
+                      catalogPlatforms: [],
+                      catalogDevelopers: [],
+                      catalogPublishers: [],
+                      media: [],
+                    }
+                  : null,
+            },
+          },
+        });
       return route.fulfill({
         headers,
         json: {
@@ -24,30 +67,13 @@ test.beforeEach(async ({ page, baseURL }) => {
         },
       });
     }
-    if (route.request().url().startsWith('https://api.rawg.io/')) {
-      const url = new URL(route.request().url());
-      if (url.pathname === '/api/games/42') {
-        return route.fulfill({
-          json: {
-            id: 42,
-            name: 'Browser fixture game',
-            description_raw: 'Synthetic',
-            rating: 4,
-            released: '2025-01-01',
-          },
-        });
-      }
-      if (url.pathname === '/api/games/404')
-        return route.fulfill({ status: 404, json: {} });
-      return route.fulfill({ json: { results: [] } });
-    }
     return route.abort();
   });
 });
 
 const routes = [
   ['/', 'BROWSE BY CATEGORY'],
-  ['/shop', 'NO GAMES FOUND'],
+  ['/shop', 'No games found.'],
   ['/product/42', 'Browser fixture game'],
   ['/product/404', 'GAME NOT FOUND'],
   ['/cart', 'Your Cart is Empty'],

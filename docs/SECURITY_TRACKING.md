@@ -66,3 +66,7 @@ GH-04 và GH-13 có regression cho exact price, currency chưa xác minh và quo
 ## V0.3.0B
 
 Thêm danh sách catalog giới hạn 20 và tính chi phí nested trong budget hiện hành. Mutation SKU chỉ gọi policy ghi giỏ của owner. GH-12 giữ OPEN. [Regression](audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+GH-12 OPEN cho đến khi owner xác nhận rotation. GraphQL storefront không nạp secret RAWG từ Vite. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

@@ -43,3 +43,7 @@ Currency mapping dataset thật, loại bỏ Float mirrors sau khi migrate mọi
 ## V0.3.0B
 
 Game còn cột Float, giá exact, currency và stock lịch sử phục vụ đối soát; cột commercial đóng băng. Region-specific checkout và desktop SKU operations chờ công việc tiếp theo. Dataset thật cần mapping có chứng cứ.
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

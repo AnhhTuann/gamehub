@@ -40,3 +40,7 @@ V0.3.0A bổ sung exact money, currency đã xác minh và migration bảo toàn
 ## V0.3.0B
 
 V0.3.0B chuyển việc mua và giữ hàng sang SKU. Game Detail hiển thị các biến thể thực tế. Dữ liệu legacy chưa xác minh giữ ở trạng thái chờ duyệt. [Catalog](docs/CATALOG_MODEL.md) · [Bằng chứng](docs/audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)

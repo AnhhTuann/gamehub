@@ -19,3 +19,7 @@ Catalog, cart và order có Money decimal string. [Contract và deprecation](GRA
 ## V0.3.0B
 
 Game detail trả edition, metadata và biến thể có giới hạn. `addSkuToCart` nhận SKU ID. `addToCart` cũ chỉ dùng được khi đúng một SKU ACTIVE đáp ứng chính sách bán. [GraphQL contract](GRAPHQL_CONTRACT.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

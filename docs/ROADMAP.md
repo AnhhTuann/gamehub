@@ -165,3 +165,7 @@ Xem bằng chứng A–D trong [final verification](audits/V0.2.0_FINAL_VERIFICA
 ## V0.3.0B
 
 V0.3.0B cung cấp nền tảng SKU và provenance. V0.3.0C thu thập metadata có nguồn, tách biệt khỏi thẩm quyền định giá và mở bán. [Bằng chứng B](audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

@@ -56,6 +56,7 @@ const typeDefs = `#graphql
     editions: [GameEdition!]!
     variants: [ProductSKU!]!
     media: [GameMedia!]!
+    metadataAttribution: String
     addedBy: User
   }
 
@@ -154,7 +155,19 @@ const typeDefs = `#graphql
     nextCursor: ID
   }
 
+  type ExternalDeal {
+    dealId: ID!
+    title: String!
+    storeName: String
+    salePrice: String!
+    normalPrice: String!
+    currency: String!
+    retrievedAt: String!
+    url: String!
+  }
+
   type Query {
+    externalDeals: [ExternalDeal!]
     users: [User!]!
     user(id: ID!): User
     me: User

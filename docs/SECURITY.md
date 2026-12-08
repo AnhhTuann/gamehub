@@ -45,3 +45,7 @@ Advisory GHSA-c4qx-w738-7hr3 đã vá. API thêm resource budgets, Origin checks
 ## V0.3.0A
 
 Checkout lấy nguồn price, currency và quote từ server. Metadata ngoài và currency chưa xác minh không thể cấp quyền mua. [Money](MONEY_AND_CURRENCY.md).
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

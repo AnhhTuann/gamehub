@@ -52,7 +52,7 @@ export function restoreSession() {
         ...anonymousSession,
         status: isUnauthenticated(error) ? (state.user ? 'EXPIRED' : 'ANONYMOUS') : 'ERROR',
       });
-      await client.clearStore();
+      if (state.user) await client.clearStore();
     }
   })().finally(() => { inFlight = undefined; });
   return inFlight;

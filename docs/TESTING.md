@@ -52,3 +52,7 @@ Chạy money unit/backend integration, browser live và rehearsal PostgreSQL đ�
 ## V0.3.0B
 
 Rehearsal PostgreSQL V0.3.0A → B nằm trong `backend/test/money-upgrade.sh`, kèm fresh, dirty và restore. E2E live chọn hai biến thể trên desktop/mobile. [Bằng chứng](audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

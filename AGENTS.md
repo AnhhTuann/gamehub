@@ -21,3 +21,7 @@ V0.3.0A yêu cầu Decimal khi tính tiền, cấm tự gán currency cho legacy
 ## V0.3.0B
 
 Dừng API và worker cũ trong cửa sổ cutover. Giữ Game ID, đối soát tồn theo mapping SKU và chuyển reservation pending trong cùng transaction. Chỉ mở bán biến thể được duyệt. [Runbook](docs/CATALOG_MIGRATION_ROLLBACK.md)
+
+## V0.3.0C
+
+Chạy importer với role metadata riêng trên PostgreSQL test. Giữ credential ở backend và đối soát commerce trước/sau fixture. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)

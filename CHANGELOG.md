@@ -45,3 +45,7 @@ Thêm NUMERIC và Money decimal string, chặn checkout currency chưa xác minh
 ## V0.3.0B
 
 Catalog quan hệ, edition/SKU, giá Decimal, tồn SKU và snapshot đơn mới. Migration bảo toàn lịch sử, giỏ và reservation. [Bằng chứng](docs/audits/V0.3.0B_CATALOG_SKU.md)
+
+## V0.3.0C
+
+Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)

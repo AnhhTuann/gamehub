@@ -1,11 +1,10 @@
 import { useQuery } from '@apollo/client';
 import { SELLING_PRODUCT, SELLING_PRODUCT_BY_RAWG } from '../graphql/queries';
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronRight, Star } from 'lucide-react';
 import { Game } from '../types';
-import { getGameDetails, getGameDetailsByTitle } from '../services/api';
 import { PurchaseButton } from '../components/common/PurchaseButton';
 
 /* ===== Pixel Star Rating ===== */
@@ -152,8 +151,6 @@ function SKUSelection({ listing }: { listing: Game }) {
 /* ===== Main ProductDetail Page ===== */
 export const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const location = useLocation();
-  const searchTitle = location.state?.productTitle;
   const isCatalogId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id ?? '');
   const rawgRouteId = id && /^[1-9][0-9]*$/.test(id) ? Number(id) : undefined;
   const catalog = useQuery<{ game: Game | null }>(SELLING_PRODUCT, { variables: { id }, skip: !isCatalogId });
@@ -162,30 +159,16 @@ export const ProductDetail = () => {
     skip: isCatalogId || !rawgRouteId || rawgRouteId > 2147483647,
   });
   const listing = isCatalogId ? catalog.data?.game : external.data?.gameByRawgId;
-  const [metadata, setGame] = useState<Game | null>(null);
-  const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [activeTab, setActiveTab] = useState<TabType>('Description');
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (isCatalogId) return;
-    let active = true;
-    setLoading(true);
-    const fetchPromise = rawgRouteId && rawgRouteId <= 2147483647
-      ? getGameDetails(rawgRouteId)
-      : searchTitle ? getGameDetailsByTitle(searchTitle) : Promise.resolve(null);
-    fetchPromise.then(data => {
-      if (!active) return;
-      setGame(data);
-      setSelectedImage(data?.image ?? '');
-      setLoading(false);
-    });
-    return () => { active = false; };
-  }, [id, searchTitle, isCatalogId, rawgRouteId]);
+    setSelectedImage('');
+  }, [id]);
 
-  const game = isCatalogId ? listing : metadata;
-  if (isCatalogId ? catalog.loading : loading) {
+  const game = listing;
+  if (isCatalogId ? catalog.loading : external.loading) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-12 flex-1">
         <div className="border-2 border-[var(--accent)] rounded-lg p-8 md:p-12" style={{ boxShadow: '0 0 30px var(--accent-glow)' }}>
@@ -215,7 +198,7 @@ export const ProductDetail = () => {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 py-20">
         <span className="text-6xl">🎮</span>
-        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{isCatalogId && catalog.error ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
+        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{(catalog.error || external.error) ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
         <Link to="/shop" className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
           → Back to Catalog
         </Link>
@@ -223,7 +206,7 @@ export const ProductDetail = () => {
     );
   }
 
-  const allImages = [game.image, ...(game.screenshots || [])].filter(Boolean) as string[];
+  const allImages = [...new Set([game.image, ...(game.media ?? []).map(({ url }) => url)].filter(Boolean) as string[])];
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
@@ -252,7 +235,7 @@ export const ProductDetail = () => {
               style={{ background: '#1c1c24', aspectRatio: '3/4' }}
             >
               <img
-                src={selectedImage}
+                src={allImages.includes(selectedImage) ? selectedImage : (allImages[0] ?? '/logo.png')}
                 alt={game.title}
                 className="max-w-full max-h-full object-contain drop-shadow-[0_15px_35px_rgba(0,0,0,0.8)]"
               />
@@ -309,21 +292,26 @@ export const ProductDetail = () => {
               <div className="flex flex-col gap-2">
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Category:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.genre?.name?.toUpperCase() || 'GAME'}</span>
+                  <span className="font-semibold text-[#f8f8f2]">{game.genres?.map(({ name }) => name).join(', ') || game.genre?.name || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Platform:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.platforms?.join(', ') || 'PC (STEAM)'}</span>
+                  <span className="font-semibold text-[#f8f8f2]">{game.catalogPlatforms?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Developer:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.developers?.join(', ') || 'Unknown'}</span>
+                  <span className="font-semibold text-[#f8f8f2]">{game.catalogDevelopers?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Release Date:</span>
                   <span className="font-semibold text-[#f8f8f2]">{game.released ? new Date(game.released).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase() : 'TBA'}</span>
                 </div>
                 
+                <div>Publisher {game.catalogPublishers?.map(({ name }) => name).join(', ') || 'Unknown'}</div>
+                {game.metadataAttribution && <a href="https://rawg.io/" className="underline">Metadata from RAWG</a>}
+                {game.media?.some(({ attribution }) => attribution) && (
+                  <p>Media credits {Array.from(new Set(game.media.map(({ attribution }) => attribution).filter(Boolean))).join(', ')}</p>
+                )}
                 {/* Rating */}
                 <div className="mt-4">
                   <PixelRating rating={game.rating} />

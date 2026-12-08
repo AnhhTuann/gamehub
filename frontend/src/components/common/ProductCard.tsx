@@ -98,6 +98,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, sel
             </h3>
           </Link>
 
+          {product.metadataAttribution && <a href="https://rawg.io/" className="text-xs underline">Metadata from RAWG</a>}
           {/* Rating */}
           {product.rating > 0 ? (
             <PixelRating rating={product.rating} />

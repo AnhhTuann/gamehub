@@ -21,3 +21,7 @@ EXPLAIN chạy cho catalog page, owner history và expiry. Fixture nhỏ ưu ti�
 ## V0.3.0B
 
 Bảng tra FK, PK, index, CHECK, nullable, quyền và vòng đời catalog ở [Catalog model](CATALOG_MODEL.md).
+
+## V0.3.0C
+
+`MetadataCandidate` dùng PK runId + externalId, FK run RESTRICT. `MetadataObservation` dùng cặp source + externalId đơn nhất. `MetadataQuota` dùng source + period UTC. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

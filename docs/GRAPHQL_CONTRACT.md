@@ -46,3 +46,7 @@ Money gồm amount String, currency String và verification. Truy vấn Game.pri
 | Mutation.addSkuToCart | Customer có session và account binding, chỉ nhận ID và quantity. |
 | CartItem.sku/maxQuantity | Owner, SKU nullable cho dòng chưa map. |
 | OrderItem.purchaseSnapshot | Owner, nullable cho lịch sử. |
+
+## V0.3.0C
+
+`Game.media` và `Game.image` áp dụng cổng quyền hiển thị. `externalDeals` nullable, tối đa 12, giới hạn chi phí. Không có import mutation. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

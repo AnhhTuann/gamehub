@@ -1,18 +1,22 @@
-# Nguồn dữ liệu catalog
+# Nguồn dữ liệu catalog V0.3.0C
 
-| Nguồn | Dùng hiện tại | Quy tắc tiếp nhận |
+Rà tài liệu công khai ngày 08-12-2026. Quyền và quota thực tế phụ thuộc tài khoản và phạm vi sử dụng được duyệt.
+
+| Nguồn | API, quota và hành vi | Quyền và chính sách áp dụng |
 |---|---|---|
-| PostgreSQL GameHub | Giá bán, currency đã xác minh, stock, Game ID và metadata nội bộ đã biên tập | Nguồn chuẩn cho giao dịch. Không ghi đè giá hoặc stock từ API ngoài. |
-| RAWG | Title, description và artwork tra cứu theo RAWG ID | Điều khoản công bố yêu cầu attribution và link tới RAWG, với giới hạn 20.000 request/tháng cho gói miễn phí theo điều kiện của gói. Kiểm tra gói sử dụng và quyền media trước khi lưu hoặc phân phối lại. |
-| CheapShark | Deal bên ngoài và thông tin giá theo hợp đồng nguồn | Hiển thị tách khỏi GameHub. Dùng CheapShark deal link theo tài liệu, dùng backoff khi nhận 429 và xác minh chính sách cache trước khi lưu lâu dài. |
-| URL ảnh nguồn ngoài | Ảnh RAWG và CDN ngoài, gồm Steam | Lưu provenance và chính sách hiển thị. URL công khai không cấp quyền tái phân phối. |
+| RAWG | API key trên mọi request. Dùng list có phân trang và detail theo ID. Trang gói ghi tối đa 20.000 request/tháng cho free tier. Backend xử lý 401/403, 404, 429 và giới hạn cục bộ thấp hơn. | Trang gói ghi non-commercial cho gói miễn phí, phần terms mô tả ngoại lệ theo quy mô. Chờ owner xác nhận bằng chứng quyền lưu và hiển thị. Gắn backlink công khai nơi hiển thị nội dung. Điều khoản hạn chế phân phối lại và RAWG không nhận quyền sở hữu artwork. [Tài liệu](https://rawg.io/apidocs) · [Điều khoản](https://rawg.io/tos_api) · [API](https://api.rawg.io/docs/) |
+| CheapShark | API công khai, cần User-Agent, trả USD và 429 Retry-After. Tài liệu không công bố ngân sách số học cố định. | Tra cứu tương tác, single-flight tại backend nếu bật, tối đa 12 deal/lượt, cache RAM ngắn. Không lập kho deal hoặc fetch redirect. Link dẫn qua redirect chính thức. Không lưu hoặc hiển thị artwork provider. [Tài liệu](https://apidocs.cheapshark.com/) |
+| PostgreSQL GameHub | Đọc nội bộ qua GraphQL bounded. Nhập qua CLI và role giới hạn. | GameHub sở hữu Game ID và nội dung đã duyệt. Dữ liệu thương mại do workflow riêng kiểm soát. |
+| IGDB, Steam, dataset bên ngoài | Chưa tích hợp hoặc xác minh quota, coverage và quyền. | BLOCKED cho ingestion. Dữ liệu owner cung cấp cần bằng chứng quyền riêng trước khi mở dùng. |
 
-Nguồn chuẩn cho title và description hiển thị là nội dung GameHub đã được duyệt nếu có. Metadata ngoài giữ Source ID riêng. Dữ liệu chưa duyệt có thể hiển thị dưới ngữ cảnh nguồn, không xác nhận một SKU đang bán.
+## Nguồn có thẩm quyền
 
-Vite hiện đưa `VITE_RAWG_API_KEY` vào client bundle nếu cấu hình, vì thế biến này không thể bảo mật trong browser. V0.3.0C cần đưa acquisition qua backend có secret env, allowlist host, timeout, quota, retry có giới hạn, cache theo điều khoản và checkpoint sync. Duyệt thủ công mapping và license. Không mirror hàng loạt artwork. Báo cáo hiện tại xác minh tài liệu công khai. Kiểm thử browser dùng fixture cho metadata ngoài.
+| Trường | Thẩm quyền |
+|---|---|
+| Game ID và nội dung đã biên tập | PostgreSQL/GameHub. RAWG bổ sung candidate, tạo Game metadata-only hoặc thêm liên kết taxonomy sau review. |
+| Dữ liệu quan sát và provenance | Source ID, endpoint không chứa key, timestamp, hash và normalized fields. |
+| Platform, edition, store, region và activation dùng khi bán | Catalog thương mại do owner xác minh. Quan sát từ provider không cấp quyền bán. |
+| Giá, tồn, currency và order | ProductPrice, Inventory và snapshot GameHub. |
+| External deal | CheapShark, kèm store, USD và thời điểm tra cứu. |
 
-[RAWG API terms](https://rawg.io/tos_api) · [RAWG API docs](https://rawg.io/apidocs) · [CheapShark API docs](https://apidocs.cheapshark.com/)
-
-## V0.3.0B
-
-RAWG ID được backfill vào ExternalIdentifier với provenance cột legacy. Ảnh legacy lưu COVER chưa xác minh nguồn và quyền hiển thị. Dữ liệu thu thập về sau không tạo giá, stock hay SKU ACTIVE. [Catalog model](CATALOG_MODEL.md)
+Key frontend cũ từng được đóng gói nếu cấu hình. Owner cần revoke/rotate key cũ, GH-12 vẫn OPEN. [Runbook import](CATALOG_IMPORT_RUNBOOK.md)

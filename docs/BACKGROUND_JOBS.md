@@ -17,3 +17,7 @@ Worker release vẫn theo order status và deadline. Diễn tập restart, idemp
 ## V0.3.0B
 
 Expiration chỉ đọc các cột cần thiết và release Inventory theo SKU. Áp dụng [grants](../ops/postgres/catalog-worker.sql) trước khi khởi động worker mới và xác minh heartbeat mới.
+
+## V0.3.0C
+
+Metadata sync do operator chạy độc lập. Quota/cursor và lỗi provider không ảnh hưởng commerce heartbeat. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)

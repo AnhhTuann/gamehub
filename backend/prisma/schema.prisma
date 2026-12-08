@@ -353,6 +353,7 @@ model GameMedia {
   displayOrder Int             @default(0)
   attribution  String?
   verified     Boolean         @default(false)
+  displayAllowed Boolean @default(false)
   acquiredAt   DateTime?
   source       MetadataSource? @relation(fields: [sourceCode], references: [code], onDelete: Restrict)
   game         Game            @relation(fields: [gameId], references: [id], onDelete: Restrict)
@@ -360,4 +361,54 @@ model GameMedia {
   @@unique([gameId, kind, url])
   @@index([gameId, displayOrder, id])
   @@index([sourceCode])
+}
+
+model MetadataRun {
+  id        String   @id @default(uuid())
+  source    String
+  mode      String
+  scope     Json
+  cursor    Int      @default(0)
+  requests  Int      @default(0)
+  state     String   @default("RUNNING")
+  failure   String?
+  leaseToken String?
+  leaseUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  records   MetadataCandidate[]
+}
+
+model MetadataCandidate {
+  runId       String
+  externalId  String
+  payload     Json?
+  contentHash String?
+  reference   String
+  observedAt  DateTime @default(now())
+  state       String
+  reason      String?
+  gameId      String?
+  run         MetadataRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@id([runId, externalId])
+  @@index([runId, state])
+}
+
+model MetadataQuota {
+  source    String
+  period    String
+  used      Int
+  blockedUntil DateTime?
+  @@id([source, period])
+}
+
+model MetadataObservation {
+  source      String
+  externalId  String
+  contentHash String
+  reference   String
+  fields      Json
+  observedAt  DateTime @default(now())
+  @@id([source, externalId])
 }

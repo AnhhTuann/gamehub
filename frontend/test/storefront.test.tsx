@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from '../src/App';
 import { useCartStore } from '../src/store/useCartStore';
@@ -43,23 +43,37 @@ test('cart route renders its empty state', () => {
   ).toBeTruthy();
 });
 
-test('Shop shows loading and then an empty catalog with an external fixture', async () => {
+test('Shop shows loading and then an empty internal catalog', async () => {
   let finish!: (response: Response) => void;
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string) =>
-      url.includes('/graphql')
-        ? Promise.resolve(guest())
-        : new Promise<Response>((resolve) => {
+    vi.fn((_url: string, options?: RequestInit) =>
+      typeof options?.body === 'string' &&
+      JSON.parse(options.body).operationName === 'SellingCatalog'
+        ? new Promise<Response>((resolve) => {
             finish = resolve;
-          }),
+          })
+        : Promise.resolve(guest()),
     ),
   );
   window.history.replaceState({}, '', '/shop');
-  const { container } = render(<App />);
-  expect(container.querySelectorAll('.animate-pulse')).toHaveLength(6);
-  await act(async () => finish(Response.json({ results: [] })));
-  expect(await screen.findByText('NO GAMES FOUND')).toBeTruthy();
+  render(<App />);
+  expect(screen.getByText('Loading catalog…')).toBeTruthy();
+  await waitFor(() => expect(finish).toBeTypeOf('function'));
+  await act(async () =>
+    finish(
+      Response.json({
+        data: {
+          catalogPage: {
+            __typename: 'CatalogPage',
+            items: [],
+            nextCursor: null,
+          },
+        },
+      }),
+    ),
+  );
+  expect(await screen.findByText('No games found.')).toBeTruthy();
 });
 
 test('guest cart has no local purchase state or mutation', async () => {
