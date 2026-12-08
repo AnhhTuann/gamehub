@@ -5,7 +5,8 @@ const { authorize, can, commerceSession } = require('../security/policy');
 const { uuid } = require('../shared/validation');
 const { AppError } = require('../shared/errors');
 
-const { catalogMoney, moneyView } = require('../services/money');
+const { moneyView } = require('../services/money');
+const { saleIssue, skuMoney, skuInclude } = require('../services/sku');
 const { createCartService } = require('../services/cartService');
 const {
   createOrderService,
@@ -25,12 +26,76 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
   const orders = createOrderService(prisma, checkoutReady);
   const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
 
+  const projections = new WeakMap();
+  function singleListing(game) {
+    if (!projections.has(game))
+      projections.set(
+        game,
+        prisma.productSKU
+          .findMany({
+            where: { gameId: game.id, status: 'ACTIVE' },
+            take: 2,
+            include: skuInclude,
+          })
+          .then((rows) =>
+            rows.length === 1 && !saleIssue(rows[0]) ? rows[0] : null,
+          ),
+      );
+    return projections.get(game);
+  }
+  const metadata = (model, field) => async (game) =>
+    (
+      await prisma[model].findMany({
+        where: { gameId: game.id },
+        orderBy: { [field + 'Id']: 'asc' },
+        take: 20,
+        select: { [field]: true },
+      })
+    ).map((row) => row[field]);
+
   return {
+    ProductSKU: {
+      price: (sku) => ({ money: skuMoney(sku) }),
+      availability: (sku) => ({
+        inStock: !saleIssue(sku) && sku.inventory.available > 0,
+      }),
+      checkoutIssue: saleIssue,
+      activation: (sku) => (sku.verified ? sku.activation : null),
+      regionCode: (sku) => (sku.verified ? sku.regionCode : null),
+    },
     Game: {
       genre: (game) => game.genre ?? null,
-      priceMoney: catalogMoney,
-      purchasePrice: (game) =>
-        game.currencyCode ? Number(catalogMoney(game).amount) : null,
+      priceMoney: async (game) => skuMoney(await singleListing(game)),
+      purchasePrice: async (game) =>
+        (await singleListing(game))?.price.amount.toNumber() ?? null,
+      stockQuantity: async (game) =>
+        (await singleListing(game))?.inventory.available ?? 0,
+      genres: metadata('gameGenre', 'genre'),
+      developers: metadata('gameDeveloper', 'developer'),
+      publishers: metadata('gamePublisher', 'publisher'),
+      platforms: metadata('gamePlatform', 'platform'),
+      editions: (game) =>
+        prisma.gameEdition.findMany({
+          where: { gameId: game.id },
+          orderBy: { id: 'asc' },
+          take: 20,
+        }),
+      variants: (game) =>
+        prisma.productSKU.findMany({
+          where: {
+            gameId: game.id,
+            status: { in: ['ACTIVE', 'REVIEW_REQUIRED'] },
+          },
+          orderBy: [{ status: 'desc' }, { code: 'asc' }],
+          take: 20,
+          include: skuInclude,
+        }),
+      media: (game) =>
+        prisma.gameMedia.findMany({
+          where: { gameId: game.id },
+          orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+          take: 20,
+        }),
       addedBy: () => null,
     },
     Order: {
@@ -70,7 +135,11 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
       unitMoney: (item) =>
         moneyView(item.unitAmount, item.price, item.currencyCode),
     },
-    CartItem: { game: itemGame },
+    CartItem: {
+      game: itemGame,
+      maxQuantity: (item) =>
+        saleIssue(item.sku) ? 0 : Math.min(10, item.sku.inventory.available),
+    },
     Query: {
       me: (_, __, { user }) => authorize(user, 'account.read.self'),
       sessionExpiresAt: (_, __, { session }) =>
@@ -117,7 +186,13 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
       addToCart: (_, { gameId, quantity }, context) =>
         carts.add(
           commerceSession(context, 'cart.write.self'),
-          gameId,
+          { gameId },
+          quantity,
+        ),
+      addSkuToCart: (_, { skuId, quantity }, context) =>
+        carts.add(
+          commerceSession(context, 'cart.write.self'),
+          { skuId },
           quantity,
         ),
       removeFromCart: (_, { cartItemId }, context) =>

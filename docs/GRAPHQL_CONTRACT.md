@@ -36,3 +36,13 @@ Thêm catalogPage/orderHistory và Order.itemCount. games/myOrders giữ kiểu 
 ## V0.3.0A
 
 Money gồm amount String, currency String và verification. Truy vấn Game.priceMoney, Cart.totalMoney, Order.totalMoney, discountMoney, shippingMoney và OrderItem.unitMoney theo schema. Float compatibility có deprecation. Amount có thể null với dữ liệu lịch sử không hợp lệ. Cart.totalMoney có thể null khi tổng chưa được xác minh. [Money](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+| Surface | Access và contract |
+|---|---|
+| Game.genres/developers/publishers/platforms/editions/variants/media | Public tối đa 20 mỗi list, budget nhân theo danh sách. `genre` cũ lấy FK legacy. |
+| ProductSKU.price/availability/checkoutIssue | Public Money, boolean và trạng thái. Metadata activation/region hiển thị khi verified. |
+| Mutation.addSkuToCart | Customer có session và account binding, chỉ nhận ID và quantity. |
+| CartItem.sku/maxQuantity | Owner, SKU nullable cho dòng chưa map. |
+| OrderItem.purchaseSnapshot | Owner, nullable cho lịch sử. |

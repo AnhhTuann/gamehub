@@ -17,3 +17,7 @@ Audit trên PostgreSQL 15.20 tổng hợp với ba migration V0.2.0 và bản m�
 | Review | id PK, userId/gameId → User/Game CASCADE | rating Int, comment nullable, createdAt now | Chưa có runtime write. Uniqueness owner/game và CHECK rating còn theo dõi |
 
 EXPLAIN chạy cho catalog page, owner history và expiry. Fixture nhỏ ưu tiên sequential scan và sort. Index owner/date và reservation đã tồn tại. Chưa thêm catalog/FK index khi chưa có bằng chứng từ workload lớn. Migration A giữ ID, FK, indexes, trigger và table-level worker permissions.
+
+## V0.3.0B
+
+Bảng tra FK, PK, index, CHECK, nullable, quyền và vòng đời catalog ở [Catalog model](CATALOG_MODEL.md).

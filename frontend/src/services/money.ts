@@ -13,6 +13,8 @@ export function formatMoney(value?: Money | null) {
 }
 
 export function cartCurrencyNotice(issue?: string | null) {
+  if (issue === 'PRODUCT_UNAVAILABLE') return 'Remove unavailable products before checkout.';
+  if (issue === 'OUT_OF_STOCK') return 'Adjust quantities or remove out-of-stock products.';
   return issue === 'CURRENCY_MISMATCH'
     ? 'Remove products with a different currency before checkout.'
     : 'Remove products with unverified currency before checkout.';

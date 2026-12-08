@@ -29,3 +29,7 @@ Game.id từ catalog PostgreSQL là định danh mua. RAWG ID dùng đối chi�
 ## V0.3.0A
 
 Cart vẫn lưu quantity và tài nguyên theo account. Giỏ chưa xác minh hoặc nhiều currency giữ dòng cũ, cho xóa dòng và không tạo quote có thể mua. [Money](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+Một dòng cho mỗi SKU. Hai SKU cùng Game có thể nằm trong một giỏ. Giới hạn 1–10 mỗi dòng và 50 đơn vị mỗi giỏ. Dòng chờ duyệt hoặc chưa map có thể xóa. Cart giữ cùng account binding.

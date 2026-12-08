@@ -65,7 +65,7 @@ export const Cart = () => {
               <div className="flex flex-col flex-grow py-2">
                 <div className="flex justify-between items-start gap-4">
                   <h3 className="font-serif text-lg font-medium leading-snug text-balance">
-                    {item.game.title}
+                    {item.game.title}{item.sku && ` · ${item.sku.edition.name ?? 'Edition unverified'} · ${item.sku.platform?.name ?? 'Platform unverified'} · ${item.sku.store?.name ?? 'Store unverified'}`}
                   </h3>
                   <span className="font-medium tracking-wider shrink-0">
                     {formatMoney(item.lineMoney)}
@@ -73,7 +73,7 @@ export const Cart = () => {
                 </div>
                 
                 <span className="text-zinc-500 text-sm mt-1">{formatMoney(item.unitMoney)} per unit</span>
-                {item.quantity > item.game.stockQuantity && <p className="text-red-400">Requested quantity is out of stock.</p>}
+                {item.quantity > item.maxQuantity && <p className="text-red-400">Requested quantity is out of stock.</p>}
                 
                 <div className="mt-auto flex items-center justify-between">
                   <div className="flex items-center border border-zinc-700 bg-zinc-950">
@@ -90,7 +90,7 @@ export const Cart = () => {
                     </span>
                     <button 
                       aria-label={`Increase quantity for ${item.game.title}`}
-                      disabled={busy || item.quantity >= Math.min(10, item.game.stockQuantity)}
+                      disabled={busy || item.quantity >= Math.min(10, item.maxQuantity)}
                       onClick={() => void updateQuantity(item.id, item.quantity + 1)}
                       className="p-2 text-zinc-400 hover:text-white transition-colors"
                     >

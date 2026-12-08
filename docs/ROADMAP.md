@@ -161,3 +161,7 @@ Thứ tự có thể điều chỉnh theo kết quả audit.
 ## V0.2.0D
 
 Xem bằng chứng A–D trong [final verification](audits/V0.2.0_FINAL_VERIFICATION.md). V0.3.0 xử lý catalog, SKU, currency và migration giá. Production release vẫn thuộc V1.0.0.
+
+## V0.3.0B
+
+V0.3.0B cung cấp nền tảng SKU và provenance. V0.3.0C thu thập metadata có nguồn, tách biệt khỏi thẩm quyền định giá và mở bán. [Bằng chứng B](audits/V0.3.0B_CATALOG_SKU.md)

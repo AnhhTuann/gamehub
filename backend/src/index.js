@@ -1,8 +1,6 @@
 const { createServer } = require('node:http');
-const { runtimePrisma } = require('./database/client');
 const express = require('express');
 const { readConfig, getJwtSecret } = require('./config');
-const { createApp } = require('./app/createApp');
 
 const logger = {
   info: (event) => console.info(JSON.stringify(event)),
@@ -12,6 +10,8 @@ const logger = {
 
 async function startServer(config = readConfig(), dependencies = {}) {
   getJwtSecret({ JWT_SECRET: config.jwtSecret });
+  const { runtimePrisma } = require('./database/client');
+  const { createApp } = require('./app/createApp');
   const prisma = dependencies.prisma ?? runtimePrisma();
   const log = dependencies.logger ?? logger;
   const app = express();

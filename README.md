@@ -36,3 +36,7 @@ API giới hạn HTTP và GraphQL, có phân trang và rate budget. Checkout có
 ## V0.3.0A
 
 V0.3.0A bổ sung exact money, currency đã xác minh và migration bảo toàn lịch sử. [Milestone và bằng chứng](docs/milestones/V0.3.0.md).
+
+## V0.3.0B
+
+V0.3.0B chuyển việc mua và giữ hàng sang SKU. Game Detail hiển thị các biến thể thực tế. Dữ liệu legacy chưa xác minh giữ ở trạng thái chờ duyệt. [Catalog](docs/CATALOG_MODEL.md) · [Bằng chứng](docs/audits/V0.3.0B_CATALOG_SKU.md)

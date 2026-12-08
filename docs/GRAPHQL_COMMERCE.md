@@ -24,3 +24,7 @@ catalogPage và orderHistory dùng policy của games và myOrders. createOrder 
 ## V0.3.0A
 
 Quote money-v2 vẫn là SHA-256 hex 64 ký tự. Checkout currency thiếu hoặc hỗn hợp fail closed. Replay kiểm tra fingerprint legacy trước currency. [Money contract](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+Giỏ chọn SKU bằng `addSkuToCart`. Các update/remove tiếp tục dùng CartItem ID. OrderItem trả purchaseSnapshot cho dòng sau cutover.

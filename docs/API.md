@@ -15,3 +15,7 @@ GraphQL dùng JSON POST. catalogPage và orderHistory có cursor. /health/commer
 ## V0.3.0A
 
 Catalog, cart và order có Money decimal string. [Contract và deprecation](GRAPHQL_CONTRACT.md#v030a).
+
+## V0.3.0B
+
+Game detail trả edition, metadata và biến thể có giới hạn. `addSkuToCart` nhận SKU ID. `addToCart` cũ chỉ dùng được khi đúng một SKU ACTIVE đáp ứng chính sách bán. [GraphQL contract](GRAPHQL_CONTRACT.md)

@@ -15,6 +15,8 @@ const orderInclude = {
     orderBy: [{ gameId: 'asc' }, { id: 'asc' }],
   },
 };
+const { purchaseSnapshot } = require('./sku');
+
 const pending = 'PENDING_PAYMENT';
 const expireBatchSize = 25;
 const maxPendingOrders = 3;
@@ -25,11 +27,16 @@ async function lockInventory(tx) {
 }
 
 async function release(tx, order, status) {
-  await tx.order.update({ where: { id: order.id }, data: { status } });
+  await tx.order.update({
+    where: { id: order.id },
+    data: { status },
+    select: { id: true },
+  });
   for (const item of order.items) {
-    await tx.game.update({
-      where: { id: item.gameId },
-      data: { stockQuantity: { increment: item.quantity } },
+    await tx.inventory.update({
+      where: { skuId: item.skuId },
+      data: { available: { increment: item.quantity } },
+      select: { skuId: true },
     });
   }
 }
@@ -103,7 +110,7 @@ function createOrderService(prisma, checkoutReady = async () => true) {
         if (cart.checkoutIssue)
           throw new AppError(
             cart.checkoutIssue,
-            'Review the currencies of the products in your cart',
+            'Review the price, currency and availability of the products in your cart',
           );
         if (cart.quote !== quote)
           throw new AppError(
@@ -129,34 +136,18 @@ function createOrderService(prisma, checkoutReady = async () => true) {
           );
         for (const item of cart.items) {
           assertQuantity(item.quantity);
-          const result = await tx.game.updateMany({
+          const result = await tx.inventory.updateMany({
             where: {
-              id: item.gameId,
-              priceAmount: item.unit.amount,
-              currencyCode: item.unit.currency,
-              stockQuantity: { gte: item.quantity },
+              skuId: item.skuId,
+              available: { gte: item.quantity },
             },
-            data: { stockQuantity: { decrement: item.quantity } },
+            data: { available: { decrement: item.quantity } },
           });
-          if (!result.count) {
-            const current = await tx.game.findUnique({
-              where: { id: item.gameId },
-              select: { priceAmount: true, currencyCode: true },
-            });
-            if (
-              current &&
-              (current.currencyCode !== item.unit.currency ||
-                !current.priceAmount?.eq(item.unit.amount))
-            )
-              throw new AppError(
-                'PRICE_CHANGED',
-                'Catalog price changed. Review your cart.',
-              );
+          if (!result.count)
             throw new AppError(
               'OUT_OF_STOCK',
-              'Cart contains an unavailable quantity or product',
+              'Cart contains an unavailable quantity',
             );
-          }
         }
         const order = await tx.order.create({
           data: {
@@ -173,11 +164,13 @@ function createOrderService(prisma, checkoutReady = async () => true) {
             shippingFeeExact: '0',
             currencyCode: cart.total.currency,
             items: {
-              create: cart.items.map(({ gameId, quantity, unit }) => ({
-                gameId,
-                quantity,
-                price: unit.amount.toNumber(),
-                unitAmount: unit.amount,
+              create: cart.items.map((item) => ({
+                gameId: item.gameId,
+                skuId: item.skuId,
+                quantity: item.quantity,
+                price: item.unit.amount.toNumber(),
+                unitAmount: item.unit.amount,
+                purchaseSnapshot: purchaseSnapshot(item),
               })),
             },
           },
@@ -220,7 +213,10 @@ function createOrderService(prisma, checkoutReady = async () => true) {
           where: { status: pending, reservationExpiresAt: { lte: new Date() } },
           orderBy: { reservationExpiresAt: 'asc' },
           take: expireBatchSize,
-          include: { items: true },
+          select: {
+            id: true,
+            items: { select: { skuId: true, quantity: true } },
+          },
         });
         for (const order of due) await release(tx, order, 'PAYMENT_EXPIRED');
         return due.length;

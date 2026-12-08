@@ -116,6 +116,39 @@ const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
   );
 };
 
+function SKUSelection({ listing }: { listing: Game }) {
+  const choices = listing.variants ?? [];
+  const [selection, setSelection] = useState('');
+  const selected = choices.find((sku) => sku.id === selection)
+    ?? (choices.length === 1 ? choices[0] : undefined);
+
+  if (!choices.length) return <span>Not available for purchase</span>;
+  return (
+    <div className="space-y-3">
+      <label className="block">
+        Edition, platform and store
+        <select
+          className="mt-1 block w-full rounded bg-gamehub-surface p-2 text-gamehub-text"
+          value={selected?.id ?? ''}
+          onChange={(event) => setSelection(event.target.value)}
+        >
+          <option value="" disabled>Select a variant</option>
+          {choices.map((sku) => (
+            <option key={sku.id} value={sku.id}>
+              {sku.edition.name ?? 'Edition unverified'} · {sku.platform?.name ?? 'Platform unverified'} · {sku.store?.name ?? 'Store unverified'}
+            </option>
+          ))}
+        </select>
+      </label>
+      {selected && <>
+        <p>Region {selected.regionCode ?? 'unverified'}</p>
+        {selected.activation && <p>{selected.activation}</p>}
+        <PurchaseButton listing={selected} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" />
+      </>}
+    </div>
+  );
+}
+
 /* ===== Main ProductDetail Page ===== */
 export const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -299,7 +332,7 @@ export const ProductDetail = () => {
 
               {/* Right Side: Price & CTA Buttons */}
               <div className="flex flex-col items-end gap-4 min-w-[220px]">
-                {listing ? <PurchaseButton listing={listing} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" /> : <span>{external.loading ? 'Checking availability…' : external.error ? 'Catalog unavailable' : 'Not available for purchase'}</span>}
+                {listing ? <SKUSelection key={listing.id} listing={listing} /> : <span>{external.loading ? 'Checking availability…' : external.error ? 'Catalog unavailable' : 'Not available for purchase'}</span>}
 
                 <p className="text-xs text-gamehub-muted">Wishlist is currently unavailable.</p>
               </div>

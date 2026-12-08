@@ -73,7 +73,7 @@ export const Checkout = () => {
           <ul className="grid gap-2">
             {snapshot.items.map((item) => (
               <li key={item.id}>
-                {item.game.title} × {item.quantity} —{' '}
+                {item.game.title}{item.sku && ` · ${item.sku.edition.name ?? 'Edition unverified'} · ${item.sku.platform?.name ?? 'Platform unverified'} · ${item.sku.store?.name ?? 'Store unverified'}`} × {item.quantity} —{' '}
                 {formatMoney(item.lineMoney)}
               </li>
             ))}
@@ -87,7 +87,7 @@ export const Checkout = () => {
             disabled={
               busy || Boolean(snapshot.checkoutIssue) ||
               snapshot.items.some(
-                (item) => item.quantity > item.game.stockQuantity,
+                (item) => item.quantity > item.maxQuantity,
               )
             }
             className="bg-gamehub-purple text-white font-bold rounded px-4 py-3 disabled:opacity-50"

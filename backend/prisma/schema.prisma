@@ -26,35 +26,44 @@ model User {
 }
 
 model Genre {
-  id     String @id @default(uuid())
-  rawgId Int?   @unique
-  name   String
-  slug   String @unique
-  games  Game[]
+  id         String      @id @default(uuid())
+  rawgId     Int?        @unique
+  name       String
+  slug       String      @unique
+  games      Game[]
+  gameGenres GameGenre[]
 }
 
 model Game {
-  id          String   @id @default(uuid())
-  rawgId      Int      @unique
-  title       String
-  description String?
-  image       String?
-  price       Float    @default(59.99)
-  stockQuantity Int    @default(0)
-  rating      Float    @default(0)
-  released    String?
-  createdAt   DateTime @default(now())
-  priceAmount Decimal? @db.Decimal(650, 340)
-  currencyCode String?
+  id            String   @id @default(uuid())
+  rawgId        Int?     @unique
+  title         String
+  description   String?
+  image         String?
+  price         Float    @default(0)
+  stockQuantity Int      @default(0)
+  rating        Float    @default(0)
+  released      String?
+  createdAt     DateTime @default(now())
+  priceAmount   Decimal? @db.Decimal(650, 340)
+  currencyCode  String?
 
-  addedById   String?
-  addedBy     User?    @relation("AddedGames", fields: [addedById], references: [id])
+  addedById String?
+  addedBy   User?   @relation("AddedGames", fields: [addedById], references: [id])
 
   genreId     String?
-  genre       Genre?   @relation(fields: [genreId], references: [id])
+  genre       Genre?               @relation(fields: [genreId], references: [id])
   cartItems   CartItem[]
   orderItems  OrderItem[]
   reviews     Review[]
+  genres      GameGenre[]
+  developers  GameDeveloper[]
+  publishers  GamePublisher[]
+  platforms   GamePlatform[]
+  editions    GameEdition[]
+  legacySku   ProductSKU?          @relation("LegacySku")
+  identifiers ExternalIdentifier[]
+  media       GameMedia[]
 }
 
 model Cart {
@@ -69,16 +78,19 @@ model Cart {
 }
 
 model CartItem {
-  id       String @id @default(uuid())
+  id       String  @id @default(uuid())
   cartId   String
   gameId   String
+  skuId    String?
   quantity Int
 
-  cart   Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  game   Game @relation(fields: [gameId], references: [id])
+  cart Cart        @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  game Game        @relation(fields: [gameId], references: [id])
+  sku  ProductSKU? @relation(fields: [skuId, gameId], references: [id, gameId], onDelete: Restrict)
 
-  @@unique([cartId, gameId])
+  @@unique([cartId, skuId])
   @@index([gameId])
+  @@index([skuId, gameId])
 }
 
 model Order {
@@ -111,15 +123,20 @@ model Order {
 }
 
 model OrderItem {
-  id       String @id @default(uuid())
-  orderId  String
-  gameId   String
-  quantity Int
-  price    Float
-  unitAmount Decimal? @db.Decimal(650, 340)
+  id               String   @id @default(uuid())
+  orderId          String
+  gameId           String
+  skuId            String?
+  purchaseSnapshot Json?
+  quantity         Int
+  price            Float
+  unitAmount       Decimal? @db.Decimal(650, 340)
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  game  Game  @relation(fields: [gameId], references: [id])
+  order Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game  Game        @relation(fields: [gameId], references: [id])
+  sku   ProductSKU? @relation(fields: [skuId, gameId], references: [id, gameId], onDelete: Restrict)
+
+  @@index([skuId, gameId])
 }
 
 model Payment {
@@ -171,4 +188,176 @@ model AuthSession {
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
+}
+
+model GameGenre {
+  gameId  String
+  genreId String
+  game    Game   @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, genreId])
+  @@index([genreId])
+}
+
+model GameDeveloper {
+  gameId      String
+  developerId String
+  game        Game      @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, developerId])
+  @@index([developerId])
+}
+
+model Developer {
+  id String @id @default(uuid())
+
+  name  String
+  games GameDeveloper[]
+}
+
+model GamePublisher {
+  gameId      String
+  publisherId String
+  game        Game      @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  publisher   Publisher @relation(fields: [publisherId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, publisherId])
+  @@index([publisherId])
+}
+
+model Publisher {
+  id String @id @default(uuid())
+
+  name  String
+  games GamePublisher[]
+}
+
+model GamePlatform {
+  gameId     String
+  platformId String
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  platform   Platform @relation(fields: [platformId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, platformId])
+  @@index([platformId])
+}
+
+model Platform {
+  id    String         @id @default(uuid())
+  code  String         @unique
+  name  String
+  games GamePlatform[]
+  skus  ProductSKU[]
+}
+
+model DistributionStore {
+  id   String       @id @default(uuid())
+  code String       @unique
+  name String
+  skus ProductSKU[]
+}
+
+model GameEdition {
+  id       String       @id @default(uuid())
+  gameId   String
+  code     String
+  name     String?
+  verified Boolean      @default(false)
+  game     Game         @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  skus     ProductSKU[]
+
+  @@unique([gameId, code])
+  @@unique([id, gameId])
+}
+
+enum CommercialStatus {
+  DRAFT
+  REVIEW_REQUIRED
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+model ProductSKU {
+  id           String             @id @default(uuid())
+  code         String             @unique
+  editionId    String
+  gameId       String
+  legacyGameId String?            @unique
+  platformId   String?
+  storeId      String?
+  regionCode   String?
+  activation   String?
+  status       CommercialStatus   @default(DRAFT)
+  verified     Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @default(now()) @updatedAt
+  legacyGame   Game?              @relation("LegacySku", fields: [legacyGameId], references: [id], onDelete: Restrict)
+  edition      GameEdition        @relation(fields: [editionId, gameId], references: [id, gameId], onDelete: Restrict)
+  platform     Platform?          @relation(fields: [platformId], references: [id], onDelete: Restrict)
+  store        DistributionStore? @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  price        ProductPrice?
+  inventory    Inventory?
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@unique([id, gameId])
+  @@unique([editionId, platformId, storeId, regionCode])
+  @@index([gameId, status, id])
+  @@index([platformId])
+  @@index([storeId])
+}
+
+model ProductPrice {
+  skuId        String     @id
+  amount       Decimal?   @db.Decimal(650, 340)
+  currencyCode String?
+  sku          ProductSKU @relation(fields: [skuId], references: [id], onDelete: Restrict)
+}
+
+model Inventory {
+  skuId     String     @id
+  available Int
+  updatedAt DateTime   @default(now()) @updatedAt
+  sku       ProductSKU @relation(fields: [skuId], references: [id], onDelete: Restrict)
+}
+
+model MetadataSource {
+  code        String               @id
+  name        String
+  identifiers ExternalIdentifier[]
+  media       GameMedia[]
+}
+
+model ExternalIdentifier {
+  sourceCode String
+  externalId String
+  gameId     String
+  provenance String
+  verified   Boolean        @default(false)
+  source     MetadataSource @relation(fields: [sourceCode], references: [code], onDelete: Restrict)
+  game       Game           @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@id([sourceCode, externalId])
+  @@index([gameId])
+}
+
+model GameMedia {
+  id           String          @id @default(uuid())
+  gameId       String
+  sourceCode   String?
+  url          String
+  kind         String
+  displayOrder Int             @default(0)
+  attribution  String?
+  verified     Boolean         @default(false)
+  acquiredAt   DateTime?
+  source       MetadataSource? @relation(fields: [sourceCode], references: [code], onDelete: Restrict)
+  game         Game            @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, kind, url])
+  @@index([gameId, displayOrder, id])
+  @@index([sourceCode])
 }

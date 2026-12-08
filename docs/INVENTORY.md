@@ -13,3 +13,7 @@ Mỗi account giữ tối đa ba đơn pending và 50 đơn vị. Worker heartbe
 ## V0.3.0A
 
 Migration giữ nguyên stock và reservation deadline. Checkout khóa theo flow cũ và kiểm tra lại amount/currency trước khi ghi. [Đối soát reservation](MONEY_MIGRATION_PREFLIGHT.md).
+
+## V0.3.0B
+
+Inventory.available là nguồn ghi duy nhất. Reserved được tính từ số lượng trên order pending. Đơn terminal không release lại. [Đối soát](SKU_INVENTORY_RECONCILIATION.md)

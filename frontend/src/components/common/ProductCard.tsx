@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { Star, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Game } from '../../types';
-import { PurchaseButton } from './PurchaseButton';
 
 interface ProductCardProps {
   product: Game;
@@ -109,8 +108,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, sel
 
         {/* Price + Cart */}
         <div className="flex items-center justify-between mt-auto pt-4 mt-4 border-t border-gamehub-purple/30">
-          {selling ? <PurchaseButton listing={product} className="text-xs font-bold bg-gamehub-purple text-white px-4 py-2.5 rounded-md uppercase disabled:opacity-50" />
-            : product.rawgId > 0 ? <Link to={path} className="text-xs underline">Check availability</Link>
+          {selling ? <Link to={path} className="text-xs underline" aria-label={`View editions for ${product.title}`}>View editions</Link>
+            : (product.rawgId ?? 0) > 0 ? <Link to={path} className="text-xs underline">Check availability</Link>
             : <span className="text-xs text-gamehub-muted">External listing</span>}
         </div>
       </div>

@@ -62,3 +62,7 @@ MITIGATED là biện pháp tạm thời đã kiểm thử. VERIFIED ghi nhận k
 ## V0.3.0A
 
 GH-04 và GH-13 có regression cho exact price, currency chưa xác minh và quote. GH-12 vẫn OPEN tới khi có bằng chứng rotation. [Kết quả](audits/V0.3.0A_DATABASE_CURRENCY.md).
+
+## V0.3.0B
+
+Thêm danh sách catalog giới hạn 20 và tính chi phí nested trong budget hiện hành. Mutation SKU chỉ gọi policy ghi giỏ của owner. GH-12 giữ OPEN. [Regression](audits/V0.3.0B_CATALOG_SKU.md)

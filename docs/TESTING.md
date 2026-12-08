@@ -48,3 +48,7 @@ Chạy benchmark bằng node backend/test/benchmark.js với PostgreSQL test loo
 ## V0.3.0A
 
 Chạy money unit/backend integration, browser live và rehearsal PostgreSQL độc lập theo [bằng chứng](audits/V0.3.0A_DATABASE_CURRENCY.md).
+
+## V0.3.0B
+
+Rehearsal PostgreSQL V0.3.0A → B nằm trong `backend/test/money-upgrade.sh`, kèm fresh, dirty và restore. E2E live chọn hai biến thể trên desktop/mobile. [Bằng chứng](audits/V0.3.0B_CATALOG_SKU.md)

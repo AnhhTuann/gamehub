@@ -2,12 +2,13 @@ import type { Money } from './services/money';
 
 export interface Game {
   id: string; // Internal DB ID or generated
-  rawgId: number; // RAWG API ID
+  rawgId: number | null; // RAWG API ID
   title: string;
   description?: string;
   image?: string;
   price: number;
   priceMoney?: Money;
+  variants?: ProductSKU[];
   rating: number;
   released?: string;
   createdAt?: string;
@@ -38,3 +39,20 @@ export interface CartItem {
 
 export type Product = Game;
 
+
+
+export interface SKUIdentity {
+  id: string;
+  code: string;
+  edition: { name: string | null };
+  platform: { name: string } | null;
+  store: { name: string } | null;
+}
+
+export interface ProductSKU extends SKUIdentity {
+  price: { money: Money };
+  availability: { inStock: boolean };
+  regionCode: string | null;
+  activation: string | null;
+  checkoutIssue: string | null;
+}

@@ -3,6 +3,7 @@ const { before, after, test } = require('node:test');
 const { randomInt, randomUUID } = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
 const { startServer } = require('../src');
+const { syntheticSku } = require('../src/services/seed');
 const { createOrderService } = require('../src/services/orderService');
 
 const target = URL.parse(process.env.DATABASE_URL || '');
@@ -239,7 +240,7 @@ test('owner order reads retain data while marking legacy SUCCESS as unverified',
 test('public catalog never exposes the contributor identity', async () => {
   const fixture = await prisma.game.create({
     data: {
-      rawgId: -1002,
+      rawgId: -9982,
       title: 'Private contributor fixture',
       addedById: userId,
     },
@@ -247,7 +248,7 @@ test('public catalog never exposes the contributor identity', async () => {
   try {
     assert.deepEqual(
       await graphql(
-        '{ gameByRawgId(rawgId: -1002) { title addedBy { email } } }',
+        '{ gameByRawgId(rawgId: -9982) { title addedBy { email } } }',
       ),
       {
         data: { gameByRawgId: { title: fixture.title, addedBy: null } },
@@ -594,17 +595,37 @@ function errorCode(body) {
 
 async function product(t, stockQuantity, price = 12.5, currencyCode = 'USD') {
   const game = await prisma.game.create({
-    data: {
-      rawgId: randomInt(-2147483648, -10000),
-      title: 'Commerce fixture',
-      stockQuantity,
-      price,
-      priceAmount: String(price),
-      currencyCode,
-    },
+    data: { rawgId: randomInt(-2147483648, -10000), title: 'Commerce fixture' },
   });
-  t.after(() => prisma.game.delete({ where: { id: game.id } }));
-  return game;
+  const sku = await syntheticSku(prisma, game.id, {
+    code: `test-${game.id}`,
+    editionName: 'Test edition',
+    platform: await prisma.platform.findUniqueOrThrow({
+      where: { code: 'fixture-pc' },
+    }),
+    store: await prisma.distributionStore.findUniqueOrThrow({
+      where: { code: 'fixture-store' },
+    }),
+    amount: String(price),
+    currencyCode,
+    available: stockQuantity,
+  });
+  t.after(async () => {
+    await prisma.$transaction([
+      prisma.productPrice.delete({ where: { skuId: sku.id } }),
+      prisma.inventory.delete({ where: { skuId: sku.id } }),
+      prisma.productSKU.delete({ where: { id: sku.id } }),
+      prisma.gameEdition.delete({ where: { id: sku.editionId } }),
+      prisma.game.delete({ where: { id: game.id } }),
+    ]);
+  });
+  return { ...game, skuId: sku.id };
+}
+
+async function stock(game) {
+  return (
+    await prisma.inventory.findUniqueOrThrow({ where: { skuId: game.skuId } })
+  ).available;
 }
 
 function cleanupBuyers(t, ids) {
@@ -674,10 +695,7 @@ test('cart validates catalog, merges concurrent additions and enforces ownership
     [[4, 1.01, 4.04]],
   );
   assert.equal(cart.totalAmount, 4.04);
-  assert.equal(
-    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
-    10,
-  );
+  assert.equal(await stock(game), 10);
   const line = cart.items[0].id;
   const update =
     'mutation($id: ID!, $qty: Int!) { updateCartQuantity(cartItemId: $id, quantity: $qty, expectedQuantity: 4) { items { quantity } } }';
@@ -762,9 +780,9 @@ test('checkout revalidates quote and rolls back all lines when one stock update 
     ),
     'BAD_USER_INPUT',
   );
-  await prisma.game.update({
-    where: { id: games[0].id },
-    data: { price: 15, priceAmount: '15.00' },
+  await prisma.productPrice.update({
+    where: { skuId: games[0].skuId },
+    data: { amount: '15.00' },
   });
   assert.equal(
     errorCode(await commerce(owner, checkoutOperation, checkoutArgs(original))),
@@ -772,28 +790,24 @@ test('checkout revalidates quote and rolls back all lines when one stock update 
   );
   const updated = (await commerce(owner, quoteOperation)).data.myCart;
   assert.equal(updated.totalAmount, 27.5);
-  await prisma.game.update({
-    where: { id: games[1].id },
-    data: { stockQuantity: 0 },
+  await prisma.inventory.update({
+    where: { skuId: games[1].skuId },
+    data: { available: 0 },
   });
   const attempt = checkoutArgs(updated);
   assert.equal(
     errorCode(await commerce(owner, checkoutOperation, attempt)),
     'OUT_OF_STOCK',
   );
-  assert.equal(
-    (await prisma.game.findUnique({ where: { id: games[0].id } }))
-      .stockQuantity,
-    5,
-  );
+  assert.equal(await stock(games[0]), 5);
   assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 0);
   assert.equal(
     (await commerce(owner, quoteOperation)).data.myCart.items.length,
     2,
   );
-  await prisma.game.update({
-    where: { id: games[1].id },
-    data: { stockQuantity: 5 },
+  await prisma.inventory.update({
+    where: { skuId: games[1].skuId },
+    data: { available: 5 },
   });
   const committed = (await commerce(owner, checkoutOperation, attempt)).data
     .createOrder;
@@ -828,10 +842,7 @@ test('checkout idempotency and concurrent cancellation/expiration release stock 
     responses.every((result) => result.data.createOrder.id === order.id),
   );
   assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 1);
-  assert.equal(
-    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
-    3,
-  );
+  assert.equal(await stock(game), 3);
   assert.equal(
     errorCode(
       await commerce(owner, checkoutOperation, {
@@ -874,10 +885,7 @@ test('checkout idempotency and concurrent cancellation/expiration release stock 
     (await expireInNewProcess()).stdout.trim(),
     '{"event":"order.expiration_complete","count":0}',
   );
-  assert.equal(
-    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
-    5,
-  );
+  assert.equal(await stock(game), 5);
   await commerce(owner, addOperation, { id: game.id, qty: 1 });
   const nextCart = (await commerce(owner, quoteOperation)).data.myCart;
   const next = (
@@ -890,10 +898,7 @@ test('checkout idempotency and concurrent cancellation/expiration release stock 
   assert.ok(
     cancels.every((result) => result.data.cancelOrder.status === 'CANCELLED'),
   );
-  assert.equal(
-    (await prisma.game.findUnique({ where: { id: game.id } })).stockQuantity,
-    5,
-  );
+  assert.equal(await stock(game), 5);
 });
 
 test('20 independent buyers compete for 5 units without overselling or orphan reservations', async (t) => {
@@ -955,8 +960,7 @@ test('20 independent buyers compete for 5 units without overselling or orphan re
     where: { userId: { in: ids } },
     include: { items: true },
   });
-  const remaining = (await prisma.game.findUnique({ where: { id: game.id } }))
-    .stockQuantity;
+  const remaining = await stock(game);
   const reserved = stored.reduce(
     (total, order) =>
       total + order.items.reduce((sum, line) => sum + line.quantity, 0),
@@ -1005,14 +1009,15 @@ test('PostgreSQL deadlock returns a controlled conflict and rolls back the losin
 
   const competingWrite = (own, other) =>
     transaction(prisma, async (tx) => {
-      await tx.game.update({
-        where: { id: own },
-        data: { stockQuantity: { increment: 1 } },
-      });
+      await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${own} FOR UPDATE`;
       entered += 1;
       if (entered === 2) unblock();
       await bothLocked;
       await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${other} FOR UPDATE`;
+      await tx.inventory.updateMany({
+        where: { sku: { gameId: own } },
+        data: { available: { increment: 1 } },
+      });
     });
 
   const results = await Promise.allSettled([
@@ -1027,12 +1032,12 @@ test('PostgreSQL deadlock returns a controlled conflict and rolls back the losin
     results.find((result) => result.status === 'rejected')?.reason.code,
     'CONFLICT',
   );
-  const stocks = await prisma.game.findMany({
-    where: { id: { in: [first.id, second.id] } },
-    orderBy: { stockQuantity: 'asc' },
+  const stocks = await prisma.inventory.findMany({
+    where: { skuId: { in: [first.skuId, second.skuId] } },
+    orderBy: { available: 'asc' },
   });
   assert.deepEqual(
-    stocks.map((game) => game.stockQuantity),
+    stocks.map((inventory) => inventory.available),
     [5, 6],
   );
 });
@@ -1128,11 +1133,7 @@ test('owner reservation count and unit limits hold under concurrent checkout and
     (await commerce(owner, checkoutOperation, firstKey)).data.createOrder.id,
     accepted.data.createOrder.id,
   );
-  assert.equal(
-    (await prisma.game.findUniqueOrThrow({ where: { id: game.id } }))
-      .stockQuantity,
-    7,
-  );
+  assert.equal(await stock(game), 7);
 
   for (let i = 0; i < 5; i += 1) {
     const line = await product(t, 10);
@@ -1263,7 +1264,14 @@ test('worker ticks drain multiple batches, share a heartbeat, and fail closed on
           idempotencyKey: randomUUID(),
           requestFingerprint: randomUUID(),
           reservationExpiresAt: new Date(0),
-          items: { create: { gameId: game.id, quantity: 1, price: 1 } },
+          items: {
+            create: {
+              gameId: game.id,
+              skuId: game.skuId,
+              quantity: 1,
+              price: 1,
+            },
+          },
         },
       }),
     ),
@@ -1292,11 +1300,7 @@ test('worker ticks drain multiple batches, share a heartbeat, and fail closed on
   assert.equal(released, 26);
   assert.equal(await workerHealthy(heartbeatFile), true);
   assert.equal(await workerHealthy(heartbeatFile, Date.now() + 160_000), false);
-  assert.equal(
-    (await prisma.game.findUniqueOrThrow({ where: { id: game.id } }))
-      .stockQuantity,
-    26,
-  );
+  assert.equal(await stock(game), 26);
   assert.match((await tick()).stdout, /"released":0/);
   const cannotConnect = 'postgresql://127.0.0.1:1/gamehub_test';
   const failedHeartbeat = join(folder, 'failed');
@@ -1412,7 +1416,12 @@ test('checkout scopes money to verified catalog currency and versions quotes wit
   });
 
   const legacy = await prisma.cartItem.create({
-    data: { cartId: cart.id, gameId: unknown.id, quantity: 1 },
+    data: {
+      cartId: cart.id,
+      gameId: unknown.id,
+      skuId: unknown.skuId,
+      quantity: 1,
+    },
   });
   const blocked = (await commerce(owner, load)).data.myCart;
   assert.equal(blocked.totalMoney, null);
@@ -1422,15 +1431,11 @@ test('checkout scopes money to verified catalog currency and versions quotes wit
     'CURRENCY_UNAVAILABLE',
   );
   assert.equal(await prisma.order.count({ where: { userId: owner.id } }), 0);
-  assert.equal(
-    (await prisma.game.findUniqueOrThrow({ where: { id: usd.id } }))
-      .stockQuantity,
-    10,
-  );
+  assert.equal(await stock(usd), 10);
 
   await prisma.cartItem.delete({ where: { id: legacy.id } });
-  await prisma.game.update({
-    where: { id: usd.id },
+  await prisma.productPrice.update({
+    where: { skuId: usd.skuId },
     data: { currencyCode: 'EUR' },
   });
   assert.equal(
@@ -1449,9 +1454,9 @@ test('checkout scopes money to verified catalog currency and versions quotes wit
   assert.equal(row.totalAmountExact.toFixed(2), '0.30');
   assert.equal(row.items[0].unitAmount.toFixed(2), '0.10');
 
-  await prisma.game.update({
-    where: { id: usd.id },
-    data: { price: 0.5, priceAmount: '0.50' },
+  await prisma.productPrice.update({
+    where: { skuId: usd.skuId },
+    data: { amount: '0.50' },
   });
   const history = (
     await commerce(
@@ -1464,9 +1469,249 @@ test('checkout scopes money to verified catalog currency and versions quotes wit
     items: [{ unitMoney: { amount: '0.10', currency: 'EUR' } }],
   });
   await commerce(owner, cancelOperation, { id: ordered.id });
+  assert.equal(await stock(usd), 10);
+});
+
+test('catalog SKU relations are bounded and independent variants keep immutable purchase evidence', async (t) => {
+  const ids = [];
+  cleanupBuyers(t, ids);
+  const owner = await buyer(ids);
+  const foreign = await buyer(ids);
+  const catalog = (
+    await graphql(`
+      {
+        gameByRawgId(rawgId: -1002) {
+          id
+          genres {
+            id
+          }
+          developers {
+            id
+          }
+          publishers {
+            id
+          }
+          platforms {
+            id
+          }
+          editions {
+            id
+            name
+          }
+          variants {
+            id
+            code
+            checkoutIssue
+            availability {
+              inStock
+            }
+          }
+        }
+      }
+    `)
+  ).data.gameByRawgId;
+  for (const field of ['genres', 'developers', 'publishers', 'platforms'])
+    assert.equal(catalog[field].length, 2);
+  assert.equal(catalog.editions.length, 6);
+  const variant = (suffix) =>
+    catalog.variants.find((sku) => sku.code === `fixture-sku-${suffix}`);
+  const [a, b] = [variant('a'), variant('b')];
+  assert.equal(variant('d'), undefined);
+  const addSku = `mutation($id:ID!){addSkuToCart(skuId:$id,quantity:1){id items{id sku{id}}}}`;
+  for (const [sku, error] of [
+    [variant('c'), 'CURRENCY_UNAVAILABLE'],
+    [variant('e'), 'OUT_OF_STOCK'],
+    [variant('f'), 'PRODUCT_UNAVAILABLE'],
+  ])
+    assert.equal(
+      errorCode(await commerce(owner, addSku, { id: sku.id })),
+      error,
+    );
   assert.equal(
-    (await prisma.game.findUniqueOrThrow({ where: { id: usd.id } }))
-      .stockQuantity,
-    10,
+    errorCode(await commerce(owner, addOperation, { id: catalog.id, qty: 1 })),
+    'PRODUCT_UNAVAILABLE',
   );
+
+  await commerce(owner, addSku, { id: a.id });
+  const added = (await commerce(owner, addSku, { id: b.id })).data.addSkuToCart;
+  assert.deepEqual(
+    new Set(added.items.map((item) => item.sku.id)),
+    new Set([a.id, b.id]),
+  );
+  const remove = 'mutation($id:ID!){removeFromCart(cartItemId:$id){id}}';
+  assert.equal(
+    errorCode(await commerce(foreign, remove, { id: added.items[0].id })),
+    'NOT_FOUND',
+  );
+
+  const counts = () =>
+    prisma.inventory
+      .findMany({
+        where: { skuId: { in: [a.id, b.id] } },
+        orderBy: { skuId: 'asc' },
+        select: { available: true },
+      })
+      .then((rows) => rows.map((row) => row.available));
+  const before = await counts();
+  const cart = (await commerce(owner, quoteOperation)).data.myCart;
+  const args = checkoutArgs(cart);
+
+  // Change status after quoting. The valid line must retain its inventory.
+  const status = (value) =>
+    prisma.productSKU.update({ where: { id: b.id }, data: { status: value } });
+  try {
+    await status('INACTIVE');
+    assert.equal(
+      errorCode(await commerce(owner, checkoutOperation, args)),
+      'PRODUCT_UNAVAILABLE',
+    );
+    assert.deepEqual(await counts(), before);
+    await status('ACTIVE');
+    await prisma.$executeRaw`
+      CREATE FUNCTION gamehub_test_fail_order_insert() RETURNS trigger
+      LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'Synthetic post-reservation failure'; END;
+      $$
+    `;
+    try {
+      await prisma.$executeRaw`
+        CREATE TRIGGER gamehub_test_fail_order_insert BEFORE INSERT ON "Order"
+        FOR EACH ROW WHEN (NEW."customerName" = 'Synthetic rollback buyer')
+        EXECUTE FUNCTION gamehub_test_fail_order_insert()
+      `;
+      const failed = await commerce(
+        owner,
+        checkoutOperation.replace('Fixture buyer', 'Synthetic rollback buyer'),
+        args,
+      );
+      assert.equal(errorCode(failed), 'INTERNAL_SERVER_ERROR');
+      assert.deepEqual(await counts(), before);
+      assert.equal(
+        await prisma.order.count({ where: { userId: owner.id } }),
+        0,
+      );
+      assert.equal(
+        (await commerce(owner, quoteOperation)).data.myCart.items.length,
+        2,
+      );
+    } finally {
+      await prisma.$executeRaw`DROP FUNCTION gamehub_test_fail_order_insert() CASCADE`;
+    }
+    const order = (await commerce(owner, checkoutOperation, args)).data
+      .createOrder;
+    assert.deepEqual(
+      await counts(),
+      before.map((available) => available - 1),
+    );
+    assert.equal(order.totalAmount, 32.49);
+
+    const history =
+      '{ myOrders(first:1) { items { purchaseSnapshot { gameTitle edition platform store skuCode } } } }';
+    const expected = (await commerce(owner, history)).data.myOrders;
+    assert.equal(expected[0].items.length, 2);
+    assert.deepEqual(
+      new Set(expected[0].items.map((line) => line.purchaseSnapshot.edition)),
+      new Set(['Fixture Standard', 'Fixture Deluxe']),
+    );
+    const line = await prisma.orderItem.findFirstOrThrow({
+      where: { orderId: order.id },
+    });
+    await assert.rejects(
+      prisma.orderItem.update({
+        where: { id: line.id },
+        data: { quantity: 2 },
+      }),
+    );
+    const edition = await prisma.gameEdition.findFirstOrThrow({
+      where: { skus: { some: { id: b.id } } },
+    });
+    try {
+      await status('ARCHIVED');
+      await prisma.gameEdition.update({
+        where: { id: edition.id },
+        data: { name: 'Renamed fixture' },
+      });
+      assert.deepEqual(
+        (await commerce(owner, history)).data.myOrders,
+        expected,
+      );
+      assert.equal(
+        (await commerce(owner, checkoutOperation, args)).data.createOrder.id,
+        order.id,
+      );
+      assert.equal(
+        (await commerce(owner, cancelOperation, { id: order.id })).data
+          .cancelOrder.status,
+        'CANCELLED',
+      );
+      assert.deepEqual(await counts(), before);
+    } finally {
+      await prisma.gameEdition.update({
+        where: { id: edition.id },
+        data: { name: edition.name },
+      });
+    }
+  } finally {
+    await status('ACTIVE');
+  }
+});
+
+test('database rejects duplicate credit and commercial identities and inconsistent SKU references', async () => {
+  const sku = await prisma.productSKU.findUniqueOrThrow({
+    where: { code: 'fixture-sku-a' },
+  });
+  const genre = await prisma.gameGenre.findFirstOrThrow({
+    where: { gameId: sku.gameId },
+  });
+  await assert.rejects(prisma.gameGenre.create({ data: genre }), {
+    code: 'P2002',
+  });
+  await assert.rejects(
+    prisma.productSKU.create({
+      data: {
+        code: 'fixture-conflicting-identity',
+        gameId: sku.gameId,
+        editionId: sku.editionId,
+        regionCode: sku.regionCode,
+        platformId: sku.platformId,
+        storeId: sku.storeId,
+      },
+    }),
+    { code: 'P2002' },
+  );
+  const another = await prisma.game.findUniqueOrThrow({
+    where: { rawgId: -1001 },
+  });
+  await assert.rejects(
+    prisma.productSKU.create({
+      data: {
+        code: 'fixture-wrong-game',
+        gameId: another.id,
+        editionId: sku.editionId,
+      },
+    }),
+    { code: 'P2003' },
+  );
+  await assert.rejects(
+    prisma.inventory.update({
+      where: { skuId: sku.id },
+      data: { available: -1 },
+    }),
+  );
+  const id = { sourceCode: 'rawg', externalId: `synthetic-${randomUUID()}` };
+  await prisma.externalIdentifier.create({
+    data: { ...id, gameId: sku.gameId, provenance: 'Synthetic regression' },
+  });
+  try {
+    await assert.rejects(
+      prisma.externalIdentifier.create({
+        data: { ...id, gameId: another.id, provenance: 'Synthetic regression' },
+      }),
+      { code: 'P2002' },
+    );
+  } finally {
+    await prisma.externalIdentifier.delete({
+      where: { sourceCode_externalId: id },
+    });
+  }
 });

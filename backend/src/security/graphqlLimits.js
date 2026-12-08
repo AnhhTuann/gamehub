@@ -17,6 +17,13 @@ const lists = new Map([
   ['games', 50],
   ['myOrders', 50],
   ['items', 50],
+  ['genres', 20],
+  ['developers', 20],
+  ['publishers', 20],
+  ['platforms', 20],
+  ['editions', 20],
+  ['variants', 20],
+  ['media', 20],
 ]);
 
 function exceeded() {

@@ -26,6 +26,8 @@ const prisma = new PrismaClient({ log: [{ emit: 'event', level: 'query' }] });
 const fixture = new PrismaClient();
 const users = [];
 const games = [];
+const skus = new Map();
+const legacy = !fixture.productSKU;
 let queries = 0;
 prisma.$on('query', () => {
   queries += 1;
@@ -113,28 +115,54 @@ async function main() {
   };
 
   const stock = async (id) =>
-    (await fixture.game.findUniqueOrThrow({ where: { id } })).stockQuantity;
+    legacy
+      ? (await fixture.game.findUniqueOrThrow({ where: { id } })).stockQuantity
+      : (
+          await fixture.inventory.findUniqueOrThrow({
+            where: { skuId: skus.get(id) },
+          })
+        ).available;
   let genre;
+  let platform;
+  let store;
   const game = async (stockQuantity) => {
     const { id } = await fixture.game.create({
       data: {
         rawgId: randomInt(-2147483648, -10000),
         title: 'Benchmark fixture',
-        stockQuantity,
-        price: 12.5,
-        ...(process.env.GAMEHUB_BENCH_SOURCE
-          ? {}
-          : { priceAmount: '12.50', currencyCode: 'USD' }),
+        ...(legacy ? { stockQuantity, price: 12.5 } : {}),
         genreId: genre.id,
       },
     });
     games.push(id);
+    if (!legacy) {
+      const { syntheticSku } = require(resolve(source, 'src/services/seed'));
+      const sku = await syntheticSku(fixture, id, {
+        code: `bench-${id}`,
+        editionName: 'Benchmark edition',
+        platform,
+        store,
+        amount: '12.50',
+        currencyCode: 'USD',
+        available: stockQuantity,
+      });
+      skus.set(id, sku.id);
+    }
     return id;
   };
   try {
     genre = await fixture.genre.create({
       data: { name: 'Synthetic benchmark genre', slug: randomUUID() },
     });
+    if (!legacy) {
+      const code = `bench-${randomUUID()}`;
+      platform = await fixture.platform.create({
+        data: { code, name: 'Benchmark platform' },
+      });
+      store = await fixture.distributionStore.create({
+        data: { code, name: 'Benchmark store' },
+      });
+    }
     const shared = await game(5);
     const independent = await Promise.all(
       Array.from({ length: 20 }, () => game(1)),
@@ -265,6 +293,19 @@ async function main() {
     await fixture.order.deleteMany({ where: { userId: { in: users } } });
     await fixture.cart.deleteMany({ where: { userId: { in: users } } });
     await fixture.user.deleteMany({ where: { id: { in: users } } });
+    if (!legacy) {
+      const skuId = { in: [...skus.values()] };
+      await fixture.productPrice.deleteMany({ where: { skuId } });
+      await fixture.inventory.deleteMany({ where: { skuId } });
+      await fixture.productSKU.deleteMany({ where: { id: skuId } });
+      await fixture.gameEdition.deleteMany({
+        where: { gameId: { in: games } },
+      });
+      if (platform)
+        await fixture.platform.delete({ where: { id: platform.id } });
+      if (store)
+        await fixture.distributionStore.delete({ where: { id: store.id } });
+    }
     await fixture.game.deleteMany({ where: { id: { in: games } } });
     if (genre) await fixture.genre.delete({ where: { id: genre.id } });
     await fixture.$disconnect();

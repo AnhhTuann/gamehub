@@ -28,3 +28,7 @@ Chọn rate limiting trong một process. Giữ inventory advisory lock, quota t
 ## V0.3.0A
 
 Chọn exact NUMERIC cho lưu trữ và Decimal cho tính toán, giữ Float mirrors để đối soát. Null currency cho snapshot thiếu bằng chứng, không quy đổi tỷ giá. [ADR](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+Chọn phương án B cho reservation. Trong cùng transaction migration, backfill reference SKU cho dòng PENDING_PAYMENT và giữ nguyên idempotency, deadline, amount. Chọn một ProductPrice trên mỗi SKU, hiện mua được khi GLOBAL đã xác minh. Chọn available counter duy nhất, reserved là tổng order pending. Giữ advisory lock hiện hành và buộc catalog DML dùng cùng lock để ổn định checkout. [Cutover](CATALOG_MIGRATION_ROLLBACK.md)

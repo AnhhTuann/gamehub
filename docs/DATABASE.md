@@ -32,3 +32,7 @@ Giữ ba migration và schema C. Restore giữ owner, cart, order item, AuthSess
 ## V0.3.0A
 
 Migration thứ tư bổ sung NUMERIC và currency nullable. [Data dictionary](DATABASE_DATA_DICTIONARY.md), [preflight](MONEY_MIGRATION_PREFLIGHT.md), [recovery](MONEY_MIGRATION_ROLLBACK.md).
+
+## V0.3.0B
+
+Catalog SKU áp dụng qua migration append-only. Giữ Game, CartItem, OrderItem và AuthSession cũ. New FK ghép buộc SKU thuộc đúng Game. [Schema](CATALOG_MODEL.md) · [Cutover](CATALOG_MIGRATION_ROLLBACK.md)

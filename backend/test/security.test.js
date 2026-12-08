@@ -302,3 +302,18 @@ test('bounded order history accounts for Money selections and Apollo typenames w
     code: 'GRAPHQL_LIMIT_EXCEEDED',
   });
 });
+
+test('nested SKU variant and catalog metadata lists consume the existing cost budget', () => {
+  const { inspectOperation } = require('../src/security/graphqlLimits');
+  const sku =
+    'variants { id code edition { id name verified } store { id code name } platform { id code name } price { money { amount currency verification } } availability { inStock } }';
+  assert.doesNotThrow(() =>
+    inspectOperation({ query: `{ game(id:"example") { ${sku} } }` }),
+  );
+  assert.throws(
+    () => inspectOperation({ query: `{ games { ${sku} repeated: ${sku} } }` }),
+    {
+      code: 'GRAPHQL_LIMIT_EXCEEDED',
+    },
+  );
+});

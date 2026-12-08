@@ -81,3 +81,7 @@ HTTP/GraphQL limits, single-instance rate, reservation quotas, expiry worker và
 ## V0.3.0A
 
 Verified currency checkout đã có test local. Unknown currency browse-only, lịch sử vẫn đọc. SKU, payment và desktop runtime giữ scope milestone riêng. [V0.3.0](milestones/V0.3.0.md).
+
+## V0.3.0B
+
+Catalog quan hệ, hai SKU cùng Game, giá SKU, reservation và snapshot hoạt động trên PostgreSQL tổng hợp. Dataset thật chờ owner duyệt. [Bằng chứng](audits/V0.3.0B_CATALOG_SKU.md)

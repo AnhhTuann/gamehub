@@ -39,3 +39,7 @@ Giữ advisory inventory lock và rate counters của một API process. Load đ
 ## V0.3.0A
 
 Currency mapping dataset thật, loại bỏ Float mirrors sau khi migrate mọi caller và đưa RAWG acquisition về server vẫn mở. [V0.3.0](milestones/V0.3.0.md).
+
+## V0.3.0B
+
+Game còn cột Float, giá exact, currency và stock lịch sử phục vụ đối soát; cột commercial đóng băng. Region-specific checkout và desktop SKU operations chờ công việc tiếp theo. Dataset thật cần mapping có chứng cứ.

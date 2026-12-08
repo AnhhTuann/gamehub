@@ -33,3 +33,7 @@ Catalog giới hạn 0–1.000.000 đơn vị chính một sản phẩm. Giỏ/�
 Decimal là nguồn giá của order mới. Float đi kèm là compatibility mirror ghi cùng transaction và có CHECK đối chiếu. Float cũ là fallback đọc row legacy hoặc row từ writer trước cutover. Chỉ cân nhắc bỏ mirror sau khi kiểm kê mọi caller và hết rollback window. OrderItem luôn đọc snapshot qua các lần đổi giá catalog.
 
 Money API trả amount dạng chuỗi, currency nullable và verification. Frontend hiển thị mã do server cấp, ví dụ USD 12.50, KWD 1.002 hoặc VND 12500, và có nhãn cho currency unknown. Giữ Float deprecated cho client cũ. C# có thể dùng decimal.TryParse với InvariantCulture cho amount verified trong range, hoặc minor unit integer theo provider. Giữ chuỗi cho snapshot vượt khả năng C# decimal.
+
+## V0.3.0B
+
+ProductPrice giữ một amount Decimal và một currency cho mỗi SKU. Bằng chứng legacy và Float mirrors được bảo toàn. Snapshot order vẫn dùng chính sách currency của V0.3.0A. [SKU identity](SKU_IDENTITY.md)

@@ -27,3 +27,7 @@ Registry cấp thêm `cart.read.self`, `cart.write.self`, `order.create.self` v�
 ## V0.2.0D
 
 Owner scope áp dụng trước pagination. Rate budget dùng tài khoản từ session. Các quyền commerce đã cấp ở C giữ nguyên. [GraphQL matrix](GRAPHQL_COMMERCE.md)
+
+## V0.3.0B
+
+Quyền customer cart/order và account binding áp dụng cả SKU. Catalog mutations tiếp tục fail closed. Worker riêng có quyền cập nhật Inventory và trạng thái order theo cột. [Worker grants](../ops/postgres/catalog-worker.sql)

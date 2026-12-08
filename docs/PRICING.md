@@ -9,3 +9,7 @@ Quote là SHA-256 của danh sách đã sắp theo Game.id, quantity và giá đ
 ## V0.3.0A
 
 Chính sách hai chữ số cho catalog units trong các phần lịch sử áp dụng V0.2.0. Từ A, xác minh currency và sử dụng exponent ISO tương ứng. [Chính sách hiện hành](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+Checkout định giá theo ProductPrice. Quote `sku-money-v3` chứa SKU ID, quantity, exact amount và currency. Legacy committed fingerprint giữ nguyên để replay. [SKU identity](SKU_IDENTITY.md)

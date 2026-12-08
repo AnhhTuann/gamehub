@@ -92,19 +92,10 @@ function moneyView(exact, legacy, currency, limit = maximum) {
   };
 }
 
-function catalogMoney(game) {
-  return moneyView(
-    game.priceAmount,
-    game.price,
-    game.currencyCode,
-    maxUnitPrice,
-  );
-}
-
 module.exports = {
   add,
-  catalogMoney,
   compare,
+  maxUnitPrice,
   moneyView,
   multiply,
   normalize,

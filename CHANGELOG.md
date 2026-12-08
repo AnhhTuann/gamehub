@@ -41,3 +41,7 @@ Vá GraphQL Tools trên Node 22.23.5, nâng audit gate lên High, thêm request 
 ## V0.3.0A
 
 Thêm NUMERIC và Money decimal string, chặn checkout currency chưa xác minh, giữ replay/cancel/expire legacy. [Audit](docs/audits/V0.3.0A_DATABASE_CURRENCY.md).
+
+## V0.3.0B
+
+Catalog quan hệ, edition/SKU, giá Decimal, tồn SKU và snapshot đơn mới. Migration bảo toàn lịch sử, giỏ và reservation. [Bằng chứng](docs/audits/V0.3.0B_CATALOG_SKU.md)

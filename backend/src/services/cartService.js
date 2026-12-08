@@ -1,11 +1,6 @@
 const { AppError } = require('../shared/errors');
-const {
-  add,
-  catalogMoney,
-  multiply,
-  normalize,
-  serialize,
-} = require('./money');
+const { add, multiply, normalize, serialize } = require('./money');
+const { saleIssue, sellableUnit, skuInclude, skuMoney } = require('./sku');
 const { uuid } = require('../shared/validation');
 const {
   assertQuantity,
@@ -17,8 +12,11 @@ const {
 
 const include = {
   items: {
-    include: { game: { include: { genre: true } } },
-    orderBy: { gameId: 'asc' },
+    include: {
+      game: { include: { genre: true } },
+      sku: { include: skuInclude },
+    },
+    orderBy: [{ skuId: 'asc' }, { id: 'asc' }],
   },
 };
 
@@ -26,12 +24,15 @@ function summarize(cart) {
   let total = null;
   let checkoutIssue = null;
   const items = cart.items.map((item) => {
-    const unitMoney = catalogMoney(item.game);
+    const unitMoney = skuMoney(item.sku);
+    const issue = saleIssue(item.sku);
     const unit = unitMoney.currency
-      ? normalize(item.game.priceAmount, unitMoney.currency)
+      ? normalize(item.sku.price.amount, unitMoney.currency)
       : null;
     const line = unit && multiply(unit, item.quantity);
-    if (!line) checkoutIssue = 'CURRENCY_UNAVAILABLE';
+    if (issue) checkoutIssue ??= issue;
+    else if (item.quantity > item.sku.inventory.available)
+      checkoutIssue ??= 'OUT_OF_STOCK';
     else if (total && total.currency !== line.currency)
       checkoutIssue ??= 'CURRENCY_MISMATCH';
     else total = total ? add(total, line) : line;
@@ -46,9 +47,9 @@ function summarize(cart) {
   });
   if (checkoutIssue) total = null;
   const quote = fingerprint([
-    'money-v2',
-    items.map(({ gameId, quantity, unitMoney }) => [
-      gameId,
+    'sku-money-v3',
+    items.map(({ skuId, quantity, unitMoney }) => [
+      skuId,
       quantity,
       unitMoney.amount,
       unitMoney.currency,
@@ -78,9 +79,10 @@ function createCartService(prisma) {
     });
   }
 
-  async function saveLine(tx, cart, game, quantity, current) {
+  async function saveLine(tx, cart, sku, quantity, current) {
     assertQuantity(quantity);
-    if (quantity > game.stockQuantity)
+    sellableUnit(sku);
+    if (quantity > sku.inventory.available)
       throw new AppError('OUT_OF_STOCK', 'Requested quantity is unavailable');
     const total = cart.items.reduce((sum, item) => sum + item.quantity, 0);
     if (total - (current?.quantity ?? 0) + quantity > maxCartQuantity)
@@ -92,7 +94,7 @@ function createCartService(prisma) {
       });
     else
       await tx.cartItem.create({
-        data: { cartId: cart.id, gameId: game.id, quantity },
+        data: { cartId: cart.id, gameId: sku.gameId, skuId: sku.id, quantity },
       });
     return summarize(await getCart(tx, cart.userId));
   }
@@ -112,32 +114,56 @@ function createCartService(prisma) {
       });
       return cart && summarize(cart);
     },
-    add: (session, gameId, quantity) =>
+    add: (session, { skuId, gameId }, quantity) =>
       withCart(session, async (tx, cart) => {
         assertQuantity(quantity);
-        const game = await tx.game.findUnique({ where: { id: uuid(gameId) } });
-        if (!game) throw new AppError('NOT_FOUND', 'Catalog product not found');
-        if (!catalogMoney(game).currency)
-          throw new AppError(
-            'CURRENCY_UNAVAILABLE',
-            'Product currency is unavailable',
-          );
-        if (
-          cart.items.some(
-            (item) =>
-              item.game.currencyCode &&
-              item.game.currencyCode !== game.currencyCode,
+        let sku;
+        if (skuId != null) {
+          sku = await tx.productSKU.findUnique({
+            where: { id: uuid(skuId) },
+            include: skuInclude,
+          });
+          if (!sku)
+            throw new AppError('NOT_FOUND', 'Catalog product not found');
+        } else {
+          // The legacy mutation may resolve a Game only when it has a single active variant.
+          const candidates = await tx.productSKU.findMany({
+            where: { gameId: uuid(gameId), status: 'ACTIVE' },
+            orderBy: { id: 'asc' },
+            take: 2,
+            include: skuInclude,
+          });
+          if (
+            !candidates.length &&
+            !(await tx.game.findUnique({
+              where: { id: gameId },
+              select: { id: true },
+            }))
           )
+            throw new AppError('NOT_FOUND', 'Catalog product not found');
+          if (candidates.length !== 1)
+            throw new AppError(
+              'PRODUCT_UNAVAILABLE',
+              'Select a SKU from the game detail',
+            );
+          [sku] = candidates;
+        }
+        const unit = sellableUnit(sku);
+        if (
+          cart.items.some((item) => {
+            const currency = skuMoney(item.sku).currency;
+            return currency && currency !== unit.currency;
+          })
         )
           throw new AppError(
             'CURRENCY_MISMATCH',
             'Products use different currencies',
           );
-        const current = cart.items.find((item) => item.gameId === game.id);
+        const current = cart.items.find((item) => item.skuId === sku.id);
         return saveLine(
           tx,
           cart,
-          game,
+          sku,
           (current?.quantity ?? 0) + quantity,
           current,
         );
@@ -151,7 +177,7 @@ function createCartService(prisma) {
             'CONFLICT',
             'Cart quantity changed. Reload the cart and try again.',
           );
-        return saveLine(tx, cart, line.game, quantity, line);
+        return saveLine(tx, cart, line.sku, quantity, line);
       }),
     remove: (session, id) =>
       withCart(session, async (tx, cart) => {

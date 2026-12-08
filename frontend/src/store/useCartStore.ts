@@ -9,6 +9,7 @@ import {
 } from '../graphql/mutations';
 import { MY_CART } from '../graphql/queries';
 import { expireSession, isUnauthenticated } from '../services/session';
+import type { SKUIdentity } from '../types';
 import type { Money } from '../services/money';
 import { useAuthStore } from './useAuthStore';
 
@@ -22,7 +23,9 @@ interface CartSnapshot {
     quantity: number;
     unitMoney: Money;
     lineMoney: Money | null;
-    game: { id: string; title: string; image?: string; stockQuantity: number };
+    maxQuantity: number;
+    sku: SKUIdentity | null;
+    game: { id: string; title: string; image?: string };
   }[];
 }
 
@@ -41,7 +44,7 @@ interface CartStore {
   openCart: () => void;
   closeCart: () => void;
   load: () => Promise<void>;
-  addToCart: (gameId: string) => Promise<void>;
+  addToCart: (skuId: string) => Promise<void>;
   updateQuantity: (cartItemId: string, quantity: number) => Promise<void>;
   removeFromCart: (cartItemId: string) => Promise<void>;
   checkout: (
@@ -125,9 +128,9 @@ export const useCartStore = create<CartStore>((set, get) => {
         if (current()) set({ snapshot });
       });
     },
-    addToCart: async (gameId) => {
+    addToCart: async (skuId) => {
       set({ isDrawerOpen: true });
-      await change(ADD_TO_CART, { gameId, quantity: 1 });
+      await change(ADD_TO_CART, { skuId, quantity: 1 });
     },
     updateQuantity: async (cartItemId, quantity) => {
       const line = get().snapshot?.items.find((item) => item.id === cartItemId);

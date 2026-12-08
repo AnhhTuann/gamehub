@@ -17,3 +17,7 @@ Giữ API loopback, GraphQL budget, quota trong transaction và heartbeat cho ch
 ## V0.3.0A
 
 V0.3.0A yêu cầu Decimal khi tính tiền, cấm tự gán currency cho legacy và bảo toàn fingerprint/deadline. [Chính sách](docs/MONEY_AND_CURRENCY.md) và [runbook](docs/MONEY_MIGRATION_ROLLBACK.md).
+
+## V0.3.0B
+
+Dừng API và worker cũ trong cửa sổ cutover. Giữ Game ID, đối soát tồn theo mapping SKU và chuyển reservation pending trong cùng transaction. Chỉ mở bán biến thể được duyệt. [Runbook](docs/CATALOG_MIGRATION_ROLLBACK.md)

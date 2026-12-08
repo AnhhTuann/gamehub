@@ -13,3 +13,7 @@ Khôi phục thủ công bằng `npm --prefix backend run orders:expire`. Lệnh
 ## V0.3.0A
 
 Worker release vẫn theo order status và deadline. Diễn tập restart, idempotent expiry và restore nằm tại [runbook](MONEY_MIGRATION_ROLLBACK.md).
+
+## V0.3.0B
+
+Expiration chỉ đọc các cột cần thiết và release Inventory theo SKU. Áp dụng [grants](../ops/postgres/catalog-worker.sql) trước khi khởi động worker mới và xác minh heartbeat mới.

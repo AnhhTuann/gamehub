@@ -29,8 +29,8 @@ export const REGISTER = gql`
 `;
 
 export const ADD_TO_CART = gql`
-  mutation AddToCart($gameId: ID!, $quantity: Int!) {
-    addToCart(gameId: $gameId, quantity: $quantity) { id }
+  mutation AddToCart($skuId: ID!, $quantity: Int!) {
+    addSkuToCart(skuId: $skuId, quantity: $quantity) { id }
   }
 `;
 
@@ -71,6 +71,7 @@ export const MY_ORDERS = gql`
         items {
           id quantity
           unitMoney { amount currency verification }
+          purchaseSnapshot { gameTitle edition platform store }
           game { title image }
         }
       }

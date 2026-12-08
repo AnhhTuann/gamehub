@@ -27,3 +27,7 @@ HTTP admission và GraphQL budget chạy trước session lookup. Prisma dùng m
 ## V0.3.0A
 
 Prisma Decimal là nguồn authoritative cho giao dịch mới. Float được giữ dưới dạng compatibility mirror. [Money ADR](MONEY_AND_CURRENCY.md).
+
+## V0.3.0B
+
+Game là aggregate nội dung. Checkout bắt đầu từ SKU ID và dùng ProductPrice + Inventory trong transaction giữ owner/inventory locks. Desktop giữ contract cũ, tích hợp tương lai dùng SKU ID cho nhập/xuất kho và Money amount chuỗi. [ERD](CATALOG_MODEL.md)

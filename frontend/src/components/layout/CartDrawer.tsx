@@ -94,7 +94,7 @@ export const CartDrawer = () => {
                     <div className="flex flex-col flex-grow min-w-0 justify-between">
                       <div>
                         <h3 className="text-sm font-bold text-gamehub-text leading-snug line-clamp-2">
-                          {item.game.title}
+                          {item.game.title}{item.sku && ` · ${item.sku.edition.name ?? 'Edition unverified'} · ${item.sku.platform?.name ?? 'Platform unverified'} · ${item.sku.store?.name ?? 'Store unverified'}`}
                         </h3>
                         <span className="text-[10px] font-bold text-gamehub-purple tracking-wider uppercase">Quantity {item.quantity}</span>
                       </div>

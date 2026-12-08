@@ -20,3 +20,7 @@ Checkout mới kiểm tra owner quota và worker health. Idempotency lookup ch�
 ## V0.3.0A
 
 Order mới chụp exact unit price và currency. Order legacy đọc snapshot gốc, SUCCESS tiếp tục là UNVERIFIED và replay dùng fingerprint cũ. [Cutover](MONEY_MIGRATION_ROLLBACK.md).
+
+## V0.3.0B
+
+Đơn mới lưu snapshot tại checkout và release bằng SKU ID. Đơn pending trước cutover giữ fingerprint, thời hạn và chỉ bổ sung SKU release reference. Lịch sử legacy có snapshot NULL.

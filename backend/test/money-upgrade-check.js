@@ -21,6 +21,12 @@ function hash(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
+const moneyV2Args = {
+  ...args,
+  idempotencyKey: '00000000-0000-0000-0000-000000000504',
+  quote: hash(['money-v2', [[game, 1, '12.50', 'USD']]]),
+};
+
 function fixtureKeys() {
   const digest = createHmac('sha256', process.env.JWT_SECRET)
     .update(token)
@@ -30,7 +36,12 @@ function fixtureKeys() {
     args.customerName,
     args.customerPhone,
   ]);
-  process.stdout.write(`${digest}\n${fingerprint}\n`);
+  const moneyV2Fingerprint = hash([
+    moneyV2Args.quote,
+    moneyV2Args.customerName,
+    moneyV2Args.customerPhone,
+  ]);
+  process.stdout.write(`${digest}\n${fingerprint}\n${moneyV2Fingerprint}\n`);
 }
 
 async function verify() {
@@ -38,6 +49,9 @@ async function verify() {
   assert.ok(['127.0.0.1', 'localhost'].includes(configured.hostname));
   assert.equal(configured.pathname, '/gamehub_test_money');
   const db = new PrismaClient();
+  const workerUrl = process.env.GAMEHUB_CATALOG_WORKER_URL;
+  assert.ok(workerUrl);
+  const workerDb = new PrismaClient({ datasourceUrl: workerUrl });
   const silent = { info() {}, warn() {}, error() {} };
   const boot = () =>
     startServer(
@@ -62,7 +76,11 @@ async function verify() {
     'mutation($customerName:String!,$customerPhone:String!,$idempotencyKey:ID!,$quote:String!){createOrder(customerName:$customerName,customerPhone:$customerPhone,idempotencyKey:$idempotencyKey,quote:$quote){id status reservationExpiresAt totalMoney{amount currency verification}}}';
   const orderId = '00000000-0000-0000-0000-000000000401';
   const stock = async () =>
-    (await db.game.findUniqueOrThrow({ where: { id: game } })).stockQuantity;
+    (
+      await db.inventory.findFirstOrThrow({
+        where: { sku: { legacyGameId: game } },
+      })
+    ).available;
   try {
     assert.equal(await stock(), 3);
     const before = (await request(checkout, args)).data.createOrder;
@@ -76,6 +94,10 @@ async function verify() {
     await server.stop();
     server = await boot();
     assert.deepEqual((await request(checkout, args)).data.createOrder, before);
+    const oldMoneyOrder = (await request(checkout, moneyV2Args)).data
+      .createOrder;
+    assert.equal(oldMoneyOrder.id, '00000000-0000-0000-0000-000000000404');
+    assert.equal(oldMoneyOrder.status, 'CANCELLED');
     assert.equal(await db.order.count(), 5);
     assert.equal(await stock(), 3);
     const history = await request(
@@ -96,10 +118,28 @@ async function verify() {
       'CANCELLED',
     );
     assert.equal(await stock(), 5);
+    const [permissions] = await workerDb.$queryRaw`
+      SELECT has_column_privilege('"User"', 'password', 'SELECT') AS "readPassword",
+        has_schema_privilege('public', 'CREATE') AS "createTable",
+        has_column_privilege('"Game"', 'stockQuantity', 'UPDATE') AS "writeLegacyStock",
+        has_column_privilege('"ProductPrice"', 'amount', 'UPDATE') AS "writePrice",
+        has_column_privilege('"Inventory"', 'available', 'UPDATE') AS "writeInventory",
+        has_column_privilege('"Order"', 'customerPhone', 'SELECT') AS "readPhone"
+    `;
+    assert.deepEqual(permissions, {
+      readPassword: false,
+      createTable: false,
+      writeLegacyStock: false,
+      writePrice: false,
+      writeInventory: true,
+      readPhone: false,
+    });
     const worker = () =>
-      promisify(execFile)(process.execPath, [
-        require.resolve('../src/services/expireOrders'),
-      ]);
+      promisify(execFile)(
+        process.execPath,
+        [require.resolve('../src/services/expireOrders')],
+        { env: { ...process.env, DATABASE_URL: workerUrl } },
+      );
     assert.match((await worker()).stdout, /"count":1/);
     assert.match((await worker()).stdout, /"count":0/);
     assert.equal(await stock(), 6);
@@ -121,6 +161,7 @@ async function verify() {
     );
   } finally {
     await server.stop();
+    await workerDb.$disconnect();
     await db.$disconnect();
   }
 }

@@ -5,7 +5,7 @@ function createReadiness(prisma, timeoutMs) {
   return async function ready() {
     // Concurrent probes share one query, including while a timed-out query is still pending.
     pending ??= Promise.resolve()
-      .then(() => prisma.$queryRaw`SELECT 1`)
+      .then(() => prisma.$queryRaw`SELECT 1 FROM "Inventory" LIMIT 0`)
       .then(
         () => true,
         () => false,

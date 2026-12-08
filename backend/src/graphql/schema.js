@@ -37,7 +37,7 @@ const typeDefs = `#graphql
 
   type Game {
     id: ID!
-    rawgId: Int!
+    rawgId: Int
     title: String!
     description: String
     image: String
@@ -47,14 +47,57 @@ const typeDefs = `#graphql
     rating: Float!
     released: String
     createdAt: String!
-    stockQuantity: Int!
-    genre: Genre
+    stockQuantity: Int! @deprecated(reason: "Use SKU availability")
+    genre: Genre @deprecated(reason: "Use genres")
+    genres: [Genre!]!
+    developers: [Developer!]!
+    publishers: [Publisher!]!
+    platforms: [Platform!]!
+    editions: [GameEdition!]!
+    variants: [ProductSKU!]!
+    media: [GameMedia!]!
     addedBy: User
+  }
+
+  type Developer { id: ID! name: String! }
+  type Publisher { id: ID! name: String! }
+  type Platform { id: ID! code: String! name: String! }
+  type DistributionStore { id: ID! code: String! name: String! }
+  type GameEdition { id: ID! name: String verified: Boolean! }
+  type GameMedia { id: ID! kind: String! url: String! attribution: String verified: Boolean! }
+  type ProductPrice { money: Money! }
+  type InventoryAvailability { inStock: Boolean! }
+  type ProductSKU {
+    id: ID!
+    code: String!
+    edition: GameEdition!
+    platform: Platform
+    store: DistributionStore
+    regionCode: String
+    activation: String
+    price: ProductPrice!
+    availability: InventoryAvailability!
+    checkoutIssue: String
+  }
+
+  type PurchaseSnapshot {
+    gameId: ID!
+    gameTitle: String!
+    skuId: ID!
+    skuCode: String!
+    edition: String!
+    platform: String!
+    store: String!
+    region: String!
+    activation: String!
+    currency: String!
   }
 
   type CartItem {
     id: ID!
     cartId: ID!
+    sku: ProductSKU
+    maxQuantity: Int!
     unitPrice: Float @deprecated(reason: "Use unitMoney")
     lineTotal: Float @deprecated(reason: "Use lineMoney")
     unitMoney: Money!
@@ -76,6 +119,7 @@ const typeDefs = `#graphql
   type OrderItem {
     id: ID!
     orderId: ID!
+    purchaseSnapshot: PurchaseSnapshot
     game: Game!
     quantity: Int!
     price: Float @deprecated(reason: "Use unitMoney")
@@ -137,7 +181,8 @@ const typeDefs = `#graphql
     register(email: String!, password: String!, name: String!, phone: String, address: String): AuthPayload!
     login(email: String!, password: String!): AuthPayload!
 
-    addToCart(gameId: ID!, quantity: Int!): Cart!
+    addToCart(gameId: ID!, quantity: Int!): Cart! @deprecated(reason: "Use addSkuToCart")
+    addSkuToCart(skuId: ID!, quantity: Int!): Cart!
     removeFromCart(cartItemId: ID!): Cart!
     updateCartQuantity(cartItemId: ID!, quantity: Int!, expectedQuantity: Int!): Cart!
     clearCart: Cart!

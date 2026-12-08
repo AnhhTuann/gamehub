@@ -11,7 +11,7 @@ import { commerceError, type OrderSummary } from '../store/useCartStore';
 interface PortalOrder extends OrderSummary {
   createdAt: string;
   itemCount: number;
-  items: { id: string; quantity: number; unitMoney: Money; game: { title: string; image?: string } }[];
+  items: { id: string; quantity: number; unitMoney: Money; purchaseSnapshot: { gameTitle: string; edition: string; platform: string; store: string } | null; game: { title: string; image?: string } }[];
 }
 
 export const CustomerPortal = () => {
@@ -114,13 +114,14 @@ export const CustomerPortal = () => {
             {order.items.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row gap-6">
                 <div className="w-24 sm:w-32 shrink-0 aspect-video bg-zinc-800 border border-zinc-800 block overflow-hidden group">
-                  <img src={item.game.image || 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&q=80'} alt={item.game.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                  <img src={item.game.image || 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&q=80'} alt={item.purchaseSnapshot?.gameTitle ?? item.game.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                 </div>
                 <div className="flex flex-col justify-center gap-2">
                   <span className="font-sans text-[var(--neon-pink)] text-lg font-bold leading-relaxed max-w-md">
-                    {item.game.title}
+                    {item.purchaseSnapshot?.gameTitle ?? item.game.title}
                   </span>
                   <div className="flex flex-col gap-1.5 mt-2">
+                    {item.purchaseSnapshot && <span>{item.purchaseSnapshot.edition} · {item.purchaseSnapshot.platform} · {item.purchaseSnapshot.store}</span>}
                     <span className="text-zinc-300">Quantity {item.quantity} · {formatMoney(item.unitMoney)} per unit</span>
                   </div>
                 </div>

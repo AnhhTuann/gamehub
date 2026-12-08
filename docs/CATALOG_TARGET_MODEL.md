@@ -43,3 +43,7 @@ Giữ mô hình tách nội dung và SKU để một game có nhiều bản bán
 2. Chặn ghi trong cửa sổ cutover. Đối soát tổng stock và lượng đang giữ theo Game. Để reservation legacy hoàn tất bằng workflow cũ, hoặc chuyển bản ghi giữ stock và đầu mối release cùng giao dịch nếu đã có test. Chỉ một nguồn ghi stock hoạt động ở mỗi thời điểm.
 3. Chuyển cart có mapping hợp lệ, giữ lịch sử order và snapshot gốc. Chờ duyệt các hàng chưa rõ ngữ nghĩa. Kiểm tra replay, cancel, expire, foreign key và rollback trước khi bật SKU.
 4. ProductKey và KeyInventory liên kết SKU. GameLicense liên kết owner và dòng mua đã xác minh. PaymentTransaction và Refund tham chiếu order và currency snapshot. Wishlist ưu tiên Game. AuditLog lưu quyết định nghiệp vụ và ID tham chiếu theo chính sách retention.
+
+## V0.3.0B
+
+Phạm vi đã triển khai và ERD khớp Prisma nằm tại [Catalog model](CATALOG_MODEL.md). Catalog chưa xác minh dùng transitional edition và SKU REVIEW_REQUIRED. Reservation dùng phương án B.
