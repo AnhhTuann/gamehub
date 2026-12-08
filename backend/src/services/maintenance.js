@@ -6,6 +6,7 @@ const {
   unlink,
   writeFile,
 } = require('node:fs/promises');
+const { transaction } = require('../database/transaction');
 
 const heartbeatMaxAge = 150_000;
 const sessionRetention = 7 * 24 * 60 * 60 * 1000;
@@ -53,13 +54,21 @@ async function cleanupSessions(
       })
     ).length;
   }
-  return prisma.$executeRaw`
-    WITH due AS (
-      SELECT digest FROM "AuthSession" WHERE "expiresAt" < ${cutoff}
-      ORDER BY "expiresAt", digest LIMIT ${sessionBatchSize} FOR UPDATE SKIP LOCKED
-    )
-    DELETE FROM "AuthSession" AS session USING due WHERE session.digest = due.digest
-  `;
+  // Serialize housekeeping batches without granting UPDATE on session credentials.
+  return transaction(prisma, async (tx) => {
+    const [lock] = await tx.$queryRaw`
+      SELECT pg_try_advisory_xact_lock(42107, 2) AS acquired
+    `;
+    if (!lock.acquired) return 0;
+    return tx.$executeRaw`
+      WITH due AS (
+        SELECT digest FROM "AuthSession" WHERE "expiresAt" < ${cutoff}
+        ORDER BY "expiresAt", digest LIMIT ${sessionBatchSize}
+      )
+      DELETE FROM "AuthSession" AS session USING due
+      WHERE session.digest = due.digest AND session."expiresAt" < ${cutoff}
+    `;
+  });
 }
 
 module.exports = { cleanupSessions, recordHeartbeat, workerHealthy };

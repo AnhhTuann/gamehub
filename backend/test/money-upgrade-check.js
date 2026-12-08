@@ -1,6 +1,10 @@
 const assert = require('node:assert/strict');
 const { createHash, createHmac } = require('node:crypto');
 const { execFile } = require('node:child_process');
+const { mkdtemp, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { workerHealthy } = require('../src/services/maintenance');
 const { promisify } = require('node:util');
 const { PrismaClient } = require('@prisma/client');
 const { startServer } = require('../src');
@@ -124,7 +128,8 @@ async function verify() {
         has_column_privilege('"Game"', 'stockQuantity', 'UPDATE') AS "writeLegacyStock",
         has_column_privilege('"ProductPrice"', 'amount', 'UPDATE') AS "writePrice",
         has_column_privilege('"Inventory"', 'available', 'UPDATE') AS "writeInventory",
-        has_column_privilege('"Order"', 'customerPhone', 'SELECT') AS "readPhone"
+        has_column_privilege('"Order"', 'customerPhone', 'SELECT') AS "readPhone",
+        has_any_column_privilege('"AuthSession"', 'UPDATE') AS "updateSessions"
     `;
     assert.deepEqual(permissions, {
       readPassword: false,
@@ -133,6 +138,7 @@ async function verify() {
       writePrice: false,
       writeInventory: true,
       readPhone: false,
+      updateSessions: false,
     });
     const worker = () =>
       promisify(execFile)(
@@ -142,6 +148,33 @@ async function verify() {
       );
     assert.match((await worker()).stdout, /"count":1/);
     assert.match((await worker()).stdout, /"count":0/);
+    const folder = await mkdtemp(join(tmpdir(), 'gamehub-catalog-worker-'));
+    const heartbeat = join(folder, 'heartbeat');
+    try {
+      await db.authSession.create({
+        data: {
+          digest: 'f'.repeat(64),
+          userId: owner,
+          role: 'CUSTOMER',
+          expiresAt: new Date(0),
+        },
+      });
+      const tick = await promisify(execFile)(
+        process.execPath,
+        [require.resolve('../src/services/jobs'), 'tick'],
+        {
+          env: {
+            ...process.env,
+            DATABASE_URL: workerUrl,
+            GAMEHUB_HEARTBEAT_FILE: heartbeat,
+          },
+        },
+      );
+      assert.match(tick.stdout, /"sessions":1/);
+      assert.equal(await workerHealthy(heartbeat), true);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
     assert.equal(await stock(), 6);
     assert.equal(
       (await request(checkout, args)).data.createOrder.status,
