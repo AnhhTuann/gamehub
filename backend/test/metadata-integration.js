@@ -175,10 +175,14 @@ async function main() {
     },
   });
   await new Promise((resolve, reject) => {
-    const child = fork(__filename, ['--interrupt', first.id], {
-      stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
-      timeout: 15_000,
-    });
+    const child = fork(
+      require.resolve('./metadata-integration'),
+      ['--interrupt', first.id],
+      {
+        stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+        timeout: 15_000,
+      },
+    );
     child.once('message', (message) => {
       if (message === 'checkpoint-committed') child.kill('SIGTERM');
     });
