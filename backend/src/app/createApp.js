@@ -214,7 +214,14 @@ async function createApp({ app, httpServer, prisma, config, logger }) {
         ipLimit(`work:${ip}`, 3600, Math.ceil(cost / 500));
         if (
           roots.some((root) =>
-            ['games', 'game', 'gameByRawgId', 'catalogPage'].includes(root),
+            [
+              'games',
+              'game',
+              'gameByRawgId',
+              'catalogPage',
+              'catalogFacets',
+              'catalogSuggestions',
+            ].includes(root),
           )
         )
           ipLimit(`catalog:${ip}`, 180);

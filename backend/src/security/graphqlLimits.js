@@ -14,6 +14,8 @@ const limits = Object.freeze({
 });
 
 const lists = new Map([
+  ['catalogSuggestions', 6],
+  ['catalogFacets', 200],
   ['games', 50],
   ['myOrders', 50],
   ['items', 50],
@@ -140,6 +142,11 @@ function inspectOperation(body, production = false) {
         if (node.alias) aliases += 1;
         fields += 1;
         cost += multiplier;
+        if (depth === 1) {
+          if (field === 'catalogFacets') cost += 12000;
+          if (['catalogPage', 'games', 'catalogSuggestions'].includes(field))
+            cost += 4800;
+        }
         if (
           aliases > limits.aliases ||
           fields > limits.fields ||

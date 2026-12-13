@@ -1,86 +1,154 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useQuery } from '@apollo/client';
-import { SELLING_CATALOG } from '../../graphql/queries';
-import { Game } from '../../types';
-import { Link } from 'react-router-dom';
+import { CATALOG_SUGGESTIONS } from '../../graphql/queries';
+import { Link, useNavigate } from 'react-router-dom';
 
-interface SearchModalProps {
+type Suggestion = {
+  id: string;
+  title: string;
+  image?: string;
+  coverAttribution?: string | null;
+  metadataAttribution?: string;
+};
+
+export function SearchModal({
+  isOpen,
+  onClose,
+}: {
   isOpen: boolean;
   onClose: () => void;
+}) {
+  return isOpen ? <SearchDialog onClose={onClose} /> : null;
 }
 
-export const SearchModal = ({ isOpen, onClose }: SearchModalProps) => {
-  const inputRef = useRef<HTMLInputElement>(null);
-
+function SearchDialog({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const [term, setTerm] = useState('');
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(-1);
+  const search = term.trim();
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      setTimeout(() => inputRef.current?.focus(), 100);
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen]);
-
-  const [search, setSearch] = useState('');
-  const { data, loading, error } = useQuery<{ catalogPage: { items: Game[] } }>(SELLING_CATALOG, {
-    skip: !isOpen, variables: { search },
+    const element = dialog.current!;
+    const previous = document.activeElement;
+    element.showModal();
+    input.current?.focus();
+    return () => {
+      element.close();
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const ready = search.length >= 2 && search === query;
+  const { data, loading, error } = useQuery<{
+    catalogSuggestions: Suggestion[];
+  }>(CATALOG_SUGGESTIONS, {
+    variables: { search: query },
+    skip: !ready,
+    fetchPolicy: 'no-cache',
   });
-  const suggestedProducts = data?.catalogPage.items.slice(0, 6) ?? [];
-
+  const games =
+    ready && !loading && !error ? (data?.catalogSuggestions ?? []) : [];
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] backdrop-blur-xl flex flex-col"
-          style={{ backgroundColor: 'var(--overlay)' }}
+    <dialog
+      ref={dialog}
+      aria-label="Game search"
+      onCancel={onClose}
+      className="m-auto w-full max-w-xl rounded-xl bg-gamehub-surface text-gamehub-text backdrop:bg-black/70 p-5"
+    >
+      <div className="flex items-center gap-3">
+        <Search aria-hidden />
+        <input
+          ref={input}
+          aria-label="Search titles"
+          placeholder="Search titles"
+          maxLength={120}
+          className="flex-1 min-w-0 border-b p-2 bg-transparent"
+          value={term}
+          onChange={(e) => {
+            setTerm(e.target.value);
+            setActive(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              navigate(
+                games[active]
+                  ? '/product/' + encodeURIComponent(games[active].id)
+                  : '/shop?' + new URLSearchParams({ search }),
+              );
+              onClose();
+            } else if (
+              games.length &&
+              ['ArrowUp', 'ArrowDown'].includes(e.key)
+            ) {
+              e.preventDefault();
+              const next =
+                e.key === 'ArrowDown'
+                  ? (active + 1) % games.length
+                  : active <= 0
+                    ? games.length - 1
+                    : active - 1;
+              setActive(next);
+              document
+                .getElementById('suggestion-' + next)
+                ?.scrollIntoView({ block: 'nearest' });
+            }
+          }}
+        />
+        <button aria-label="Close search" onClick={onClose}>
+          <X />
+        </button>
+      </div>
+      <p className="my-3 text-sm" role="status">
+        {search.length < 2
+          ? 'Type at least two characters'
+          : !ready || loading
+            ? 'Searching…'
+            : error
+              ? 'Search unavailable'
+              : !games.length
+                ? 'No games found.'
+                : (games[active]?.title ??
+                  'Use arrow keys and Enter to open a game.')}
+      </p>
+      {games.map((game, i) => (
+        <Link
+          key={game.id}
+          id={'suggestion-' + i}
+          onClick={onClose}
+          to={'/product/' + encodeURIComponent(game.id)}
+          className={
+            'flex items-center gap-4 p-3 rounded-lg hover:bg-white/10 ' +
+            (active === i ? 'ring-2 ring-gamehub-purple' : '')
+          }
         >
-          <div className="flex justify-end p-6 shrink-0">
-            <button onClick={onClose} className="p-2 text-white/60 hover:text-white transition-colors rounded-lg hover:bg-white/10">
-              <X className="w-6 h-6" />
-            </button>
-          </div>
-
-          <div className="flex-1 w-full max-w-3xl mx-auto px-6 flex flex-col pt-8 md:pt-16 overflow-y-auto custom-scrollbar">
-            <div className="relative w-full flex items-center mb-12 shrink-0">
-              <Search className="absolute left-0 w-6 h-6 text-white/40" />
-              <input
-                ref={inputRef}
-                type="text" value={search} maxLength={120} onChange={event => setSearch(event.target.value)}
-                placeholder="Search for products..."
-                className="w-full bg-transparent text-2xl md:text-4xl font-sans font-light text-white pl-10 pb-4 border-b border-white/20 focus:border-white/60 focus:outline-none transition-colors placeholder:text-white/30"
-              />
-            </div>
-
-            <div className="flex flex-col gap-12 pb-16">
-              {loading && <p role="status">Searching catalog…</p>}
-              {error && <p role="alert">Catalog unavailable.</p>}
-              {/* Suggested */}
-              <div>
-                <h3 className="text-xs font-bold tracking-widest uppercase text-white/40 mb-4">Suggested</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {suggestedProducts.map(product => (
-                    <Link key={product.id} to={`/product/${product.id}`} onClick={onClose} className="group flex flex-col gap-3 p-3 rounded-2xl border border-white/10 hover:bg-white/10 transition-colors">
-                      <div className="aspect-square rounded-xl overflow-hidden bg-white/5">
-                        <img src={product.image || '/logo.png'} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                      </div>
-                      <div>
-                        <h4 className="text-white font-medium text-sm line-clamp-1 group-hover:text-purple-300 transition-colors">{product.title}</h4>
-
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          <img
+            src={game.image || '/logo.png'}
+            alt=""
+            className="w-12 h-12 object-cover"
+          />
+          <span>
+            {game.title}
+            {game.coverAttribution && (
+              <small className="block">
+                Cover credit · {game.coverAttribution}
+              </small>
+            )}
+            {game.metadataAttribution && (
+              <small className="block">
+                Metadata from {game.metadataAttribution}
+              </small>
+            )}
+          </span>
+        </Link>
+      ))}
+    </dialog>
   );
-};
+}

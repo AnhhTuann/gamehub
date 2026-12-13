@@ -1,6 +1,7 @@
 import type { Money } from './services/money';
 
 export interface Game {
+  matchedSkuId?: string | null;
   id: string; // Internal DB ID or generated
   rawgId: number | null; // RAWG API ID
   title: string;
@@ -9,6 +10,7 @@ export interface Game {
   price: number;
   priceMoney?: Money;
   variants?: ProductSKU[];
+  coverAttribution?: string | null;
   metadataAttribution?: string | null;
   media?: { url: string; attribution: string | null }[];
   catalogPlatforms?: { name: string }[];

@@ -1,7 +1,7 @@
 import { useQuery } from '@apollo/client';
 import { SELLING_PRODUCT, SELLING_PRODUCT_BY_RAWG } from '../graphql/queries';
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronRight, Star } from 'lucide-react';
 import { Game } from '../types';
@@ -117,9 +117,10 @@ const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
 
 function SKUSelection({ listing }: { listing: Game }) {
   const choices = listing.variants ?? [];
+  const [params] = useSearchParams();
   const [selection, setSelection] = useState('');
-  const selected = choices.find((sku) => sku.id === selection)
-    ?? (choices.length === 1 ? choices[0] : undefined);
+  const selected = choices.find((sku) => sku.id === (selection || params.get('sku')) && (selection || !sku.checkoutIssue))
+    ?? (!params.has('sku') && choices.length === 1 && !choices[0].checkoutIssue ? choices[0] : undefined);
 
   if (!choices.length) return <span>Not available for purchase</span>;
   return (
@@ -139,6 +140,7 @@ function SKUSelection({ listing }: { listing: Game }) {
           ))}
         </select>
       </label>
+      {!selected && choices.length === 1 && choices[0].checkoutIssue && <PurchaseButton listing={choices[0]} className="" />}
       {selected && <>
         <p>Region {selected.regionCode ?? 'unverified'}</p>
         {selected.activation && <p>{selected.activation}</p>}

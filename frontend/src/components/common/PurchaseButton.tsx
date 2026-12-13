@@ -41,7 +41,7 @@ export function PurchaseButton({
         <Link
           className={className}
           to="/auth"
-          state={{ from: location.pathname }}
+          state={{ from: location.pathname + location.search }}
         >
           Sign in to add
         </Link>

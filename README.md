@@ -44,3 +44,7 @@ V0.3.0B chuyển việc mua và giữ hàng sang SKU. Game Detail hiển thị c
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Shop hỗ trợ gợi ý, bộ lọc theo SKU, giá chính xác theo currency và phân trang bằng URL. [Catalog search](docs/CATALOG_SEARCH.md)

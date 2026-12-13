@@ -211,13 +211,49 @@ async function main() {
     3,
   );
 
+  const { createCatalog } = require('../src/modules/catalog');
+  const catalog = createCatalog(admin);
+  const search = 'Synthetic imported game';
+  const visible = () => catalog.page({ search, first: 5 });
+  assert.equal((await visible()).items.length, 0, 'staging is private');
   const duplicate = await run([141001]);
   await acquire(db, duplicate.id, '', limits, null, fakeSource());
-  const results = await Promise.all([
-    applyCandidate(db, first.id, '141001'),
-    applyCandidate(db, duplicate.id, '141001'),
+  const readTimes = [];
+  async function readDuringApply() {
+    const start = performance.now();
+    const { items } = await visible();
+    readTimes.push(performance.now() - start);
+    assert.ok(items.length <= 1);
+    assert.ok(items.every((item) => item.cover === null));
+  }
+  const [results] = await Promise.all([
+    Promise.all([
+      applyCandidate(db, first.id, '141001'),
+      applyCandidate(db, duplicate.id, '141001'),
+    ]),
+    Promise.all(Array.from({ length: 20 }, readDuringApply)),
   ]);
+  readTimes.sort((a, b) => a - b);
+  process.stdout.write(
+    JSON.stringify({
+      readers: readTimes.length,
+      p50: readTimes[9],
+      p95: readTimes[18],
+    }) + '\n',
+  );
   assert.deepEqual(results.sort(), ['CREATED', 'UNCHANGED']);
+  const imported = (await visible()).items;
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].cover, null);
+  assert.equal(
+    (
+      await catalog.page({
+        search,
+        filter: { developerIds: ['rawg-402'], platformIds: ['rawg-404'] },
+      })
+    ).items[0].id,
+    imported[0].id,
+  );
   await applyCandidate(db, first.id, '141002');
   await applyCandidate(db, first.id, '141003');
   const game = await admin.game.findUniqueOrThrow({

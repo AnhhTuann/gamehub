@@ -56,3 +56,7 @@ Rehearsal PostgreSQL V0.3.0A → B nằm trong `backend/test/money-upgrade.sh`, 
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Live suite bổ sung catalog.e2e.spec.ts. [Lệnh và kết quả](audits/V0.3.0_FINAL_VERIFICATION.md). [Catalog search](CATALOG_SEARCH.md)

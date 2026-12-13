@@ -1,13 +1,14 @@
 const { createDealFeed } = require('../modules/metadata/deals');
 const { createAuthService } = require('../services/authService');
 const { createAccount } = require('../modules/account');
+const { loadListings } = require('../modules/listings');
 const { createCatalog } = require('../modules/catalog');
 const { authorize, can, commerceSession } = require('../security/policy');
 const { uuid } = require('../shared/validation');
 const { AppError } = require('../shared/errors');
 
 const { moneyView } = require('../services/money');
-const { saleIssue, skuMoney, skuInclude } = require('../services/sku');
+const { saleIssue, skuMoney } = require('../services/sku');
 const { createCartService } = require('../services/cartService');
 const {
   createOrderService,
@@ -23,10 +24,41 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
   const auth = createAuthService(prisma, sessions, limit);
   const catalog = createCatalog(prisma);
   const dealFeed = createDealFeed();
+  // One lazy relation batch per result page, shared by aliased fields.
+  // Keep the cache on these result objects only, never across requests.
+  const batches = new WeakMap();
+  async function catalogPage(args, read = catalog.page) {
+    const page = await read(args);
+    const batch = { ids: page.items.map((game) => game.id), loads: new Map() };
+    for (const game of page.items) batches.set(game, batch);
+    return page;
+  }
+
+  async function related(game, relation, options, key = relation) {
+    const batch = batches.get(game);
+    if (!batch) {
+      const row = await prisma.game.findUnique({
+        where: { id: game.id },
+        select: { [relation]: options },
+      });
+      return row?.[relation] ?? [];
+    }
+    if (!batch.loads.has(key)) {
+      batch.loads.set(
+        key,
+        prisma.game
+          .findMany({
+            where: { id: { in: batch.ids } },
+            select: { id: true, [relation]: options },
+          })
+          .then((rows) => new Map(rows.map((row) => [row.id, row[relation]]))),
+      );
+    }
+    return (await batch.loads.get(key)).get(game.id) ?? [];
+  }
   function displayMedia(game) {
-    return prisma.gameMedia.findMany({
+    return related(game, 'media', {
       where: {
-        gameId: game.id,
         displayAllowed: true,
         verified: true,
         url: { startsWith: 'https://' },
@@ -40,27 +72,29 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
   const orders = createOrderService(prisma, checkoutReady);
   const itemGame = (item) => item.game ?? catalog.byId(item.gameId);
 
+  async function listings(game, single = false) {
+    const batch = batches.get(game) ?? { ids: [game.id], loads: new Map() };
+    const key = single ? 'single' : 'variants';
+    if (!batch.loads.has(key)) {
+      batch.loads.set(key, loadListings(prisma, batch.ids, single));
+    }
+    return (await batch.loads.get(key)).get(game.id) ?? [];
+  }
+
   const projections = new WeakMap();
   function singleListing(game) {
     if (!projections.has(game))
       projections.set(
         game,
-        prisma.productSKU
-          .findMany({
-            where: { gameId: game.id, status: 'ACTIVE' },
-            take: 2,
-            include: skuInclude,
-          })
-          .then((rows) =>
-            rows.length === 1 && !saleIssue(rows[0]) ? rows[0] : null,
-          ),
+        listings(game, true).then((rows) =>
+          rows.length === 1 && !saleIssue(rows[0]) ? rows[0] : null,
+        ),
       );
     return projections.get(game);
   }
-  const metadata = (model, field) => async (game) =>
+  const metadata = (field) => async (game) =>
     (
-      await prisma[model].findMany({
-        where: { gameId: game.id },
+      await related(game, field + 's', {
         orderBy: { [field + 'Id']: 'asc' },
         take: 20,
         select: { [field]: true },
@@ -77,6 +111,10 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
       activation: (sku) => (sku.verified ? sku.activation : null),
       regionCode: (sku) => (sku.verified ? sku.regionCode : null),
     },
+    CatalogSuggestion: {
+      image: (game) => game.cover,
+      metadataAttribution: (game) => (game.rawgId > 0 ? 'RAWG' : null),
+    },
     Game: {
       genre: (game) => game.genre ?? null,
       priceMoney: async (game) => skuMoney(await singleListing(game)),
@@ -84,27 +122,16 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
         (await singleListing(game))?.price.amount.toNumber() ?? null,
       stockQuantity: async (game) =>
         (await singleListing(game))?.inventory.available ?? 0,
-      genres: metadata('gameGenre', 'genre'),
-      developers: metadata('gameDeveloper', 'developer'),
-      publishers: metadata('gamePublisher', 'publisher'),
-      platforms: metadata('gamePlatform', 'platform'),
+      genres: metadata('genre'),
+      developers: metadata('developer'),
+      publishers: metadata('publisher'),
+      platforms: metadata('platform'),
       editions: (game) =>
-        prisma.gameEdition.findMany({
-          where: { gameId: game.id },
-          orderBy: { id: 'asc' },
-          take: 20,
-        }),
-      variants: (game) =>
-        prisma.productSKU.findMany({
-          where: {
-            gameId: game.id,
-            status: { in: ['ACTIVE', 'REVIEW_REQUIRED'] },
-          },
-          orderBy: [{ status: 'desc' }, { code: 'asc' }],
-          take: 20,
-          include: skuInclude,
-        }),
-      image: (game) => game.media?.[0]?.url ?? null,
+        related(game, 'editions', { orderBy: { id: 'asc' }, take: 20 }),
+      variants: (game) => listings(game),
+      coverAttribution: (game) =>
+        game.coverAttribution ?? game.media?.[0]?.attribution ?? null,
+      image: (game) => game.cover ?? game.media?.[0]?.url ?? null,
       media: (game) => displayMedia(game),
       metadataAttribution: (game) => (game.rawgId > 0 ? 'RAWG' : null),
       addedBy: () => null,
@@ -157,8 +184,10 @@ function createResolvers(prisma, sessions, limit, checkoutReady) {
       sessionExpiresAt: (_, __, { session }) =>
         session?.expiresAt.toISOString() ?? null,
       canViewAdmin: (_, __, { user }) => can(user, 'admin.view'),
-      games: async (_, args) => (await catalog.page(args)).items,
-      catalogPage: (_, args) => catalog.page(args),
+      games: async (_, args) => (await catalogPage(args, catalog.legacy)).items,
+      catalogSuggestions: (_, args) => catalog.suggestions(args),
+      catalogFacets: (_, args) => catalog.facets(args),
+      catalogPage: (_, args) => catalogPage(args),
       game: (_, { id }) => catalog.byId(id),
       gameByRawgId: (_, { rawgId }) => catalog.byRawgId(rawgId),
       myCart: (_, __, context) =>

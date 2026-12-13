@@ -47,3 +47,7 @@ Các tham chiếu catalog mới dùng RESTRICT. Giữ compatibility của khóa 
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+platformIds chọn hỗ trợ Game, targetPlatformIds chọn SKU. Các điều kiện thương mại cần cùng biến thể. [Catalog search](CATALOG_SEARCH.md)

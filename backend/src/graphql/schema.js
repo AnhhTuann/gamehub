@@ -36,6 +36,8 @@ const typeDefs = `#graphql
   }
 
   type Game {
+    coverAttribution: String
+    matchedSkuId: ID
     id: ID!
     rawgId: Int
     title: String!
@@ -145,6 +147,27 @@ const typeDefs = `#graphql
     createdAt: String!
   }
 
+  enum CatalogSort { RELEVANCE NEWEST TITLE_ASC TITLE_DESC RATING_DESC RELEASE_DATE_DESC RELEASE_DATE_ASC PRICE_ASC PRICE_DESC }
+  input CatalogFilterInput {
+    genreIds: [ID!]
+    developerIds: [ID!]
+    publisherIds: [ID!]
+    platformIds: [ID!]
+    targetPlatformIds: [ID!]
+    storeIds: [ID!]
+    editionIds: [ID!]
+    minYear: Int
+    maxYear: Int
+    minRating: Float
+    maxRating: Float
+    currency: String
+    minPrice: String
+    maxPrice: String
+    availableOnly: Boolean
+    sellableOnly: Boolean
+  }
+  type CatalogFacet { kind: String! id: ID! name: String! count: Int! }
+  type CatalogSuggestion { coverAttribution: String id: ID! title: String! image: String metadataAttribution: String }
   type CatalogPage {
     items: [Game!]!
     nextCursor: ID
@@ -175,7 +198,9 @@ const typeDefs = `#graphql
     canViewAdmin: Boolean!
 
     games(first: Int = 20, after: ID): [Game!]!
-    catalogPage(first: Int = 20, after: ID, search: String): CatalogPage!
+    catalogPage(first: Int = 20, after: ID, search: String, filter: CatalogFilterInput, sort: CatalogSort): CatalogPage!
+    catalogSuggestions(search: String!): [CatalogSuggestion!]!
+    catalogFacets(search: String, filter: CatalogFilterInput, optionSearch: String): [CatalogFacet!]!
     game(id: ID!): Game
     gameByRawgId(rawgId: Int!): Game
 

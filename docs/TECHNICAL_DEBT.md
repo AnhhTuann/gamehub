@@ -47,3 +47,7 @@ Game còn cột Float, giá exact, currency và stock lịch sử phục vụ đ
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+OPEN cho Float mirrors, commercial fields legacy bị đóng băng, GraphQL cũ, caller catalog trùng, bundle >500 kB, shared inventory lock, rate single-instance, GH-12, p95 facets và price sort. Dữ liệu, media, mapping và GUI còn BLOCKED. [Catalog search](CATALOG_SEARCH.md)

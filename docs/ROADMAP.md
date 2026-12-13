@@ -169,3 +169,7 @@ V0.3.0B cung cấp nền tảng SKU và provenance. V0.3.0C thu thập metadata 
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+[Đề xuất V0.4.0](V0.4.0_DESIGN_HANDOFF.md) chỉ là tài liệu bàn giao. [Catalog search](CATALOG_SEARCH.md)

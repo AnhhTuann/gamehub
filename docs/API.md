@@ -23,3 +23,7 @@ Game detail trả edition, metadata và biến thể có giới hạn. `addSkuTo
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Ba query public catalogPage, catalogSuggestions và catalogFacets dùng PostgreSQL. games giữ UUID legacy. [Catalog search](CATALOG_SEARCH.md)

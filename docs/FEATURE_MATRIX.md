@@ -89,3 +89,7 @@ Catalog quan hệ, hai SKU cùng Game, giá SKU, reservation và snapshot hoạt
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Shop, gợi ý, URL, sort, facet và SKU context VERIFIED local. Dữ liệu thật BLOCKED. [Catalog search](CATALOG_SEARCH.md)

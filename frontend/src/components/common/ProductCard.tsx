@@ -35,7 +35,7 @@ const PixelRating = ({ rating }: { rating: number }) => {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, selling = false, imageAspect = 'video' }) => {
 
-  const path = `/product/${product.rawgId === 0 ? 'external-' : ''}${encodeURIComponent(product.id)}`;
+  const path = `/product/${product.rawgId === 0 ? 'external-' : ''}${encodeURIComponent(product.id)}` + (product.matchedSkuId ? `?sku=${encodeURIComponent(product.matchedSkuId)}` : '');
   const aspectClass = imageAspect === 'steam' ? 'aspect-[460/215]' : 'aspect-video';
 
   return (
@@ -98,6 +98,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, sel
             </h3>
           </Link>
 
+          {product.coverAttribution && <small>Cover credit · {product.coverAttribution}</small>}
           {product.metadataAttribution && <a href="https://rawg.io/" className="text-xs underline">Metadata from RAWG</a>}
           {/* Rating */}
           {product.rating > 0 ? (

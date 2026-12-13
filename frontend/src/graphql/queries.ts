@@ -57,12 +57,24 @@ export const GET_BRANDS = gql`
   }
 `;
 
+export const CATALOG_FACETS = gql`
+  query CatalogFacets($search: String, $filter: CatalogFilterInput, $optionSearch: String) {
+    catalogFacets(search: $search, filter: $filter, optionSearch: $optionSearch) { kind id name count }
+  }
+`;
+
+export const CATALOG_SUGGESTIONS = gql`
+  query CatalogSuggestions($search: String!) {
+    catalogSuggestions(search: $search) { id title image coverAttribution metadataAttribution }
+  }
+`;
+
 export const SELLING_CATALOG = gql`
-  query SellingCatalog($after: ID, $search: String) {
-    catalogPage(after: $after, search: $search) {
+  query SellingCatalog($after: ID, $search: String, $filter: CatalogFilterInput, $sort: CatalogSort) {
+    catalogPage(after: $after, search: $search, filter: $filter, sort: $sort) {
       nextCursor
       items {
-        id rawgId title price image description rating released metadataAttribution
+        id matchedSkuId coverAttribution rawgId title price image description rating released metadataAttribution
         genre { name slug }
       }
     }

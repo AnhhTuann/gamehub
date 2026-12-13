@@ -13,6 +13,10 @@ const query = '{ games { id } }';
 async function api(t, config = {}) {
   let reads = 0;
   const prisma = {
+    $queryRaw: async () => {
+      reads += 1;
+      return [];
+    },
     game: {
       findMany: async () => {
         reads += 1;
@@ -47,6 +51,7 @@ test('HTTP bounds reject unsupported transport and send API security headers', a
   const server = await api(t);
   const response = await post(server, { query });
   assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).data, { games: [] });
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('x-frame-options'), 'DENY');

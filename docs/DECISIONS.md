@@ -36,3 +36,7 @@ Chọn phương án B cho reservation. Trong cùng transaction migration, backfi
 ## V0.3.0C
 
 Chọn staging/approve, giữ scalar fields Game hiện hữu và lưu observation thay đổi. CheapShark cache ngắn riêng cho Specials. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+ADR chọn full-text PostgreSQL simple kết hợp so khớp chuỗi, chưa cần extension. [Catalog search](CATALOG_SEARCH.md)

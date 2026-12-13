@@ -1096,6 +1096,12 @@ test('catalog and owner orders paginate without exposing a foreign order cursor'
     )
   ).data.catalogPage;
   assert.notEqual(next.items[0].id, catalog.items[0].id);
+  const legacy = (await graphql('{ games(first: 2) { id } }')).data.games;
+  const continued = await graphql(
+    'query($id:ID!){ games(first:1, after:$id){id} }',
+    { id: legacy[0].id },
+  );
+  assert.deepEqual(continued.data.games, [legacy[1]]);
 });
 
 test('owner reservation count and unit limits hold under concurrent checkout and replay', async (t) => {
@@ -1714,4 +1720,426 @@ test('database rejects duplicate credit and commercial identities and inconsiste
       where: { sourceCode_externalId: id },
     });
   }
+});
+
+test('catalog query budget and nested page projections remain public and bounded', async () => {
+  const page = await graphql(`
+    query {
+      catalogPage(search: "multi-edition", first: 5) {
+        items {
+          id
+          image
+          priceMoney {
+            currency
+          }
+          genres {
+            id
+          }
+          platforms {
+            id
+          }
+          developers {
+            id
+          }
+          publishers {
+            id
+          }
+          editions {
+            id
+          }
+          media {
+            url
+          }
+          variants {
+            id
+            availability {
+              inStock
+            }
+            price {
+              money {
+                currency
+              }
+            }
+          }
+        }
+      }
+    }
+  `);
+  assert.equal(page.errors, undefined);
+  const [game] = page.data.catalogPage.items;
+  assert.equal(game.priceMoney.currency, null);
+  assert.equal(game.genres.length, 2);
+  assert.equal(game.platforms.length, 2);
+  assert.equal(game.developers.length, 2);
+  assert.equal(game.publishers.length, 2);
+  assert.equal(game.variants.length, 5);
+  assert.ok(game.media.every((m) => m.url.startsWith('https://')));
+  const denied = await fetch(server.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query: `query { ...A ...B }
+      fragment A on Query { a:catalogFacets { id } }
+      fragment B on Query { b:catalogFacets { id } }`,
+    }),
+  });
+  assert.equal(denied.status, 400);
+  assert.equal(errorCode(await denied.json()), 'GRAPHQL_LIMIT_EXCEEDED');
+});
+
+test('all catalog keys page through ties, nulls and normalized Unicode without gaps', async () => {
+  const rollback = new Error('fixture rollback');
+  await assert.rejects(
+    prisma.$transaction(
+      async (tx) => {
+        const catalog = require('../src/modules/catalog').createCatalog(tx);
+        const prefix = 'D-Đảo Mây';
+        const platform = await tx.platform.findUniqueOrThrow({
+          where: { code: 'fixture-pc' },
+        });
+        const store = await tx.distributionStore.findUniqueOrThrow({
+          where: { code: 'fixture-store' },
+        });
+        const expected = [];
+        for (const [index, released] of [
+          null,
+          '2024-02-29',
+          '2024-02-29',
+          '2023-02-29',
+          'TBD',
+        ].entries()) {
+          const game = await tx.game.create({
+            data: {
+              title:
+                index === 0
+                  ? prefix
+                  : index === 1
+                    ? prefix + ' 2'
+                    : 'The ' + prefix,
+              released,
+              rating: index === 0 ? 0 : 5,
+              createdAt: new Date('2024-01-01'),
+            },
+          });
+          expected.push(game.id);
+          await syntheticSku(tx, game.id, {
+            code: randomUUID(),
+            editionName: 'Synthetic',
+            platform,
+            store,
+            amount: index < 2 ? '12.34' : '12.35',
+            currencyCode: 'USD',
+            available: 1,
+          });
+        }
+        const search = '  d-đảo   MÂY  ';
+        const filter = { currency: 'USD' };
+        for (const sort of [
+          'RELEVANCE',
+          'TITLE_ASC',
+          'TITLE_DESC',
+          'NEWEST',
+          'RATING_DESC',
+          'RELEASE_DATE_ASC',
+          'RELEASE_DATE_DESC',
+          'PRICE_ASC',
+          'PRICE_DESC',
+        ]) {
+          const args = { sort, filter, search };
+          const all = (await catalog.page({ ...args, first: 50 })).items;
+          assert.deepEqual(
+            all.map((row) => row.id).sort(),
+            [...expected].sort(),
+          );
+          if (sort === 'RELEVANCE')
+            assert.deepEqual(
+              all.slice(0, 2).map((row) => row.id),
+              expected.slice(0, 2),
+            );
+          if (sort.startsWith('RELEASE'))
+            assert.deepEqual(
+              all.slice(0, 2).map((row) => row.id),
+              expected.slice(1, 3).sort(),
+            );
+          if (sort === 'PRICE_ASC')
+            assert.deepEqual(
+              all.slice(0, 2).map((row) => row.id),
+              expected.slice(0, 2).sort(),
+            );
+          if (sort === 'PRICE_DESC')
+            assert.deepEqual(
+              all.slice(0, 3).map((row) => row.id),
+              expected.slice(2).sort(),
+            );
+          const seen = [];
+          let after;
+          do {
+            const page = await catalog.page({ ...args, first: 2, after });
+            seen.push(...page.items.map((row) => row.id));
+            assert.ok(seen.length <= 5);
+            after = page.nextCursor;
+          } while (after);
+          assert.deepEqual(
+            seen,
+            all.map((row) => row.id),
+          );
+        }
+        const { nextCursor: after } = await catalog.page({ search, first: 1 });
+        await tx.game.update({
+          where: { id: expected[0] },
+          data: { title: 'Renamed ' + prefix },
+        });
+        await assert.rejects(catalog.page({ search, after }), {
+          code: 'BAD_USER_INPUT',
+        });
+        assert.equal(
+          (
+            await catalog.page({
+              search,
+              filter: { minYear: 2024, maxYear: 2024 },
+            })
+          ).items.length,
+          2,
+        );
+        throw rollback;
+      },
+      { timeout: 15000 },
+    ),
+    (error) => error === rollback,
+  );
+});
+
+test('commercial predicates cannot borrow price or stock from another listing', async () => {
+  const rollback = new Error('rollback catalog fixture');
+  await assert.rejects(
+    prisma.$transaction(async (tx) => {
+      const catalog = require('../src/modules/catalog').createCatalog(tx);
+      const search = 'Synthetic ' + randomUUID();
+      const { id } = await tx.game.create({
+        data: { title: search, image: 'https://example.invalid/legacy' },
+      });
+      const platform = await tx.platform.findUniqueOrThrow({
+        where: { code: 'fixture-pc' },
+      });
+      const stores = await tx.distributionStore.findMany({
+        where: { code: { in: ['fixture-store', 'fixture-store-b'] } },
+        orderBy: { code: 'asc' },
+      });
+      const add = (
+        store,
+        amount,
+        available,
+        status = 'ACTIVE',
+        currencyCode = 'USD',
+      ) =>
+        syntheticSku(tx, id, {
+          code: randomUUID(),
+          editionName: 'Synthetic D',
+          platform,
+          store,
+          amount,
+          currencyCode,
+          available,
+          status,
+        });
+      const a = await add(stores[0], '60', 2);
+      const b = await add(stores[1], '20', 0);
+      for (const status of ['REVIEW_REQUIRED', 'INACTIVE', 'ARCHIVED'])
+        await add(stores[0], '5', 5, status);
+      await add(stores[0], '8', 5, 'REVIEW_REQUIRED', null);
+      await add(stores[0], '10', 5, 'ACTIVE', 'EUR');
+      const find = async (filter) =>
+        (await catalog.page({ search, filter })).items;
+      const usd = { currency: 'USD', maxPrice: '30' };
+      assert.deepEqual(
+        await find({ ...usd, storeIds: [stores[0].id], availableOnly: true }),
+        [],
+      );
+      assert.deepEqual(await find({ ...usd, availableOnly: true }), []);
+      assert.deepEqual(await find({ ...usd, editionIds: [a.editionId] }), []);
+      assert.deepEqual(await find({ platformIds: [platform.id] }), []);
+      const [cheap] = await find({ ...usd, targetPlatformIds: [platform.id] });
+      assert.equal(cheap.matchedSkuId, b.id);
+      assert.equal(cheap.cover, null);
+      assert.equal(
+        (await find({ currency: 'USD', availableOnly: true }))[0].matchedSkuId,
+        a.id,
+      );
+      const facets = await catalog.facets({ search, filter: usd });
+      assert.deepEqual(
+        facets.filter((x) => x.kind === 'storeIds').map((x) => x.id),
+        [stores[1].id],
+      );
+      assert.ok(!facets.some((x) => x.kind === 'availableOnly'));
+      assert.equal(
+        (await catalog.facets({ search })).find(
+          (x) => x.kind === 'currency' && x.id === 'USD',
+        ).count,
+        1,
+      );
+      throw rollback;
+    }),
+    (error) => error === rollback,
+  );
+});
+
+test('catalog treats wildcards literally and rejects stale parameters before reading rows', async () => {
+  const { createCatalog } = require('../src/modules/catalog');
+  const catalog = createCatalog(prisma);
+  const { nextCursor: after } = await catalog.page({ first: 1 });
+  assert.ok(after);
+  for (const args of [
+    { after, sort: 'TITLE_DESC' },
+    { after, filter: { genreIds: ['unknown'] } },
+    { after, search: 'other' },
+    { after: after + '=' },
+    { after: 'x'.repeat(513) },
+    { first: 0 },
+    { first: 51 },
+    { search: 'a'.repeat(121) },
+    { search: 'x\0y' },
+    { search: '\ud800' },
+    { sort: 'PRICE_DESC' },
+    { filter: { genreIds: ['bad id'] } },
+    { filter: { storeIds: Array(11).fill('id') } },
+    { filter: { minYear: 2026, maxYear: 2024 } },
+    { filter: { maxRating: 6 } },
+    { filter: { minPrice: '0.01' } },
+    { filter: { currency: 'JPY', maxPrice: '1.1' } },
+    { filter: { currency: 'USD', minPrice: '2', maxPrice: '1.99' } },
+    { filter: { currency: 'KWD', maxPrice: '1000000.001' } },
+    { filter: { currency: 'USD', minPrice: '1e2' } },
+  ])
+    await assert.rejects(catalog.page(args), { code: 'BAD_USER_INPUT' });
+  await assert.rejects(catalog.page({ filter: { currency: 'XYZ' } }), {
+    code: 'CURRENCY_UNAVAILABLE',
+  });
+  assert.deepEqual(
+    await catalog.page({ search: '  \t ' }),
+    await catalog.page({ search: '' }),
+  );
+  assert.deepEqual(await catalog.suggestions({ search: ' a ' }), []);
+  assert.deepEqual(
+    (await catalog.page({ filter: { genreIds: ['unknown'] } })).items,
+    [],
+  );
+  for (const search of ["%' OR TRUE --", '%', '_', "'; SELECT 1 --"]) {
+    const { items } = await catalog.page({ search });
+    assert.ok(items.every((row) => row.title.includes(search)));
+  }
+  const options = await catalog.facets({ optionSearch: 'fiXture' });
+  assert.ok(
+    options.length > 0 &&
+      options.every((row) => row.name.toLowerCase().includes('fixture')),
+  );
+});
+
+test('catalog combines taxonomy groups and counts each game once', async () => {
+  const catalog = require('../src/modules/catalog').createCatalog(prisma);
+  const search = 'multi-edition';
+  const filter = {
+    genreIds: ['missing', 'fixture-credit-0'],
+    developerIds: ['fixture-credit-1'],
+    publisherIds: ['fixture-credit-0'],
+    minRating: 0,
+    maxRating: 5,
+  };
+  assert.equal((await catalog.page({ search, filter })).items.length, 1);
+  assert.equal(
+    (
+      await catalog.page({
+        search,
+        filter: { ...filter, genreIds: ['missing'] },
+      })
+    ).items.length,
+    0,
+  );
+  const options = await catalog.facets({
+    search,
+    filter,
+    optionSearch: 'Fixture A',
+  });
+  assert.ok(
+    options.length > 0 &&
+      options.every((x) => x.name.includes('Fixture A') && x.count === 1),
+  );
+  assert.ok((await catalog.suggestions({ search: 'fixture' })).length <= 6);
+});
+
+test('catalog bounds options and only returns authorized HTTPS cover credits', async () => {
+  const rollback = new Error('rollback media fixture');
+  await assert.rejects(
+    prisma.$transaction(async (tx) => {
+      const catalog = require('../src/modules/catalog').createCatalog(tx);
+      const title = "D's 100%_Quest";
+      const game = await tx.game.create({
+        data: { title, image: 'https://example.invalid/legacy' },
+      });
+      const genres = Array.from({ length: 25 }, (_, i) => ({
+        id: randomUUID(),
+        name: 'Test ' + String(i).padStart(2, '0'),
+        slug: randomUUID(),
+      }));
+      await tx.genre.createMany({ data: genres });
+      await tx.gameGenre.createMany({
+        data: genres.map((g) => ({ gameId: game.id, genreId: g.id })),
+      });
+      const covers = [
+        {
+          url: 'https://example.invalid/restricted',
+          verified: true,
+          displayAllowed: false,
+        },
+        {
+          url: 'https://example.invalid/unknown',
+          verified: false,
+          displayAllowed: false,
+        },
+        {
+          url: 'http://example.invalid/insecure',
+          verified: true,
+          displayAllowed: true,
+        },
+        {
+          url: 'https://example.invalid/allowed',
+          verified: true,
+          displayAllowed: true,
+        },
+      ];
+      await tx.gameMedia.createMany({
+        data: covers.map((cover, displayOrder) => ({
+          ...cover,
+          displayOrder,
+          gameId: game.id,
+          kind: 'COVER',
+          attribution: 'Synthetic ' + displayOrder,
+        })),
+      });
+      for (const search of ['%_', title, '100%_Quest']) {
+        const { items } = await catalog.page({ search });
+        assert.deepEqual(
+          items.map((row) => row.id),
+          [game.id],
+        );
+        assert.equal(items[0].cover, covers[3].url);
+        assert.equal(
+          (await catalog.suggestions({ search }))[0].coverAttribution,
+          'Synthetic 3',
+        );
+      }
+      const options = await catalog.facets({ search: title });
+      assert.equal(options.length, 20);
+      assert.ok(options.every((row) => row.count === 1));
+      const last = await catalog.facets({
+        search: title,
+        optionSearch: 'tEst 24',
+      });
+      assert.deepEqual(
+        last.map((row) => row.id),
+        [genres[24].id],
+      );
+      throw rollback;
+    }),
+    (error) => error === rollback,
+  );
 });

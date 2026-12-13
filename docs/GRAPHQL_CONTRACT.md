@@ -50,3 +50,7 @@ Money gồm amount String, currency String và verification. Truy vấn Game.pri
 ## V0.3.0C
 
 `Game.media` và `Game.image` áp dụng cổng quyền hiển thị. `externalDeals` nullable, tối đa 12, giới hạn chi phí. Không có import mutation. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Public Query.catalogPage thêm filter CatalogFilterInput và sort CatalogSort. Query.catalogSuggestions(search) tối đa 6, Query.catalogFacets(search,filter,optionSearch) tối đa 200. Game thêm matchedSkuId và coverAttribution nullable. Không thêm mutation. [Catalog search](CATALOG_SEARCH.md)

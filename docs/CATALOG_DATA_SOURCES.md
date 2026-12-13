@@ -20,3 +20,7 @@ Rà tài liệu công khai ngày 08-12-2026. Quyền và quota thực tế phụ
 | External deal | CheapShark, kèm store, USD và thời điểm tra cứu. |
 
 Key frontend cũ từng được đóng gói nếu cấu hình. Owner cần revoke/rotate key cũ, GH-12 vẫn OPEN. [Runbook import](CATALOG_IMPORT_RUNBOOK.md)
+
+## V0.3.0D
+
+Search chỉ đọc dữ liệu đã apply. [Trạng thái nguồn và mapping](CATALOG_DATASET_READINESS.md). [Catalog search](CATALOG_SEARCH.md)

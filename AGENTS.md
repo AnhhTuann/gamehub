@@ -25,3 +25,7 @@ Dừng API và worker cũ trong cửa sổ cutover. Giữ Game ID, đối soát 
 ## V0.3.0C
 
 Chạy importer với role metadata riêng trên PostgreSQL test. Giữ credential ở backend và đối soát commerce trước/sau fixture. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Giữ điều kiện bán trên cùng SKU, cursor gắn fingerprint, giá Decimal, cover có quyền. Benchmark chỉ chạy trên Compose gamehub_test riêng chưa seed commerce. [Catalog search](docs/CATALOG_SEARCH.md)

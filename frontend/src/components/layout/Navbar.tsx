@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ShoppingBag, Menu, X, User, Search, Sun, Moon, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuthStore } from '../../store/useAuthStore';
 import { signOut } from '../../services/session';
+import { SearchModal } from './SearchModal';
 import { BrandLogo } from '../common/BrandLogo';
 
 export const Navbar = () => {
@@ -16,38 +17,7 @@ export const Navbar = () => {
   const { status, user } = useAuthStore();
   const isLoggedIn = status === 'AUTHENTICATED';
   const location = useLocation();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  // Search input local state
-  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
-
-  // Debounce search input and update URL query param
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const currentParam = searchParams.get('search') || '';
-      if (searchTerm !== currentParam) {
-        if (searchTerm) {
-          if (location.pathname !== '/shop') {
-            navigate(`/shop?search=${encodeURIComponent(searchTerm)}`);
-          } else {
-            setSearchParams({ search: searchTerm });
-          }
-        } else {
-          const newParams = new URLSearchParams(searchParams);
-          newParams.delete('search');
-          setSearchParams(newParams);
-        }
-      }
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchTerm, searchParams, setSearchParams, navigate, location.pathname]);
-
-  // Keep local search input state in sync with URL param changes
-  const urlSearch = searchParams.get('search') || '';
-  useEffect(() => {
-    setSearchTerm(urlSearch);
-  }, [urlSearch]);
+  const [searchOpen,setSearchOpen] = useState(false);
 
   const navLinks = [
     { label: 'Catalog', path: '/shop' },
@@ -57,6 +27,7 @@ export const Navbar = () => {
 
   return (
     <>
+      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <nav className="sticky top-0 z-50 bg-theme-elevated border-b border-[var(--border-primary)] backdrop-blur-md transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
           {/* Left: Mobile menu + Logo */}
@@ -91,19 +62,9 @@ export const Navbar = () => {
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1 md:gap-2">
-            {/* Search bar (desktop & mobile) */}
-            <div className="flex items-center mr-1">
-              <div className="relative">
-                <input 
-                  type="text" 
-                  placeholder="Search games..." 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="text-xs sm:text-sm bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] pl-4 pr-8 py-2 w-28 sm:w-44 rounded-md focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent-glow)] transition-all"
-                />
-                <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
-              </div>
-            </div>
+            <button aria-label="Search games" className="p-2" onClick={() => setSearchOpen(true)}>
+              <Search className="w-5 h-5" />
+            </button>
 
             <button 
               onClick={toggleTheme}

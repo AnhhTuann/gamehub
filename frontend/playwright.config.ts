@@ -8,7 +8,7 @@ export default defineConfig({
   workers: process.env.GAMEHUB_LIVE_AUTH === '1' ? 1 : undefined,
   testMatch:
     process.env.GAMEHUB_LIVE_AUTH === '1'
-      ? '**/{auth,commerce}.e2e.spec.ts'
+      ? '**/{auth,commerce,catalog}.e2e.spec.ts'
       : '**/routes.spec.ts',
   use: {
     baseURL,

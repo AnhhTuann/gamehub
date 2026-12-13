@@ -15,3 +15,7 @@ HTTP trả 400 cho JSON/document lỗi, 403 cho Origin, 405 cho method, 413 cho 
 Nếu client ngắt trước execution, route bỏ qua công việc tiếp theo. Sau khi bắt đầu transaction, PostgreSQL hoặc commit toàn bộ hoặc rollback toàn bộ. Network timeout không chứng minh kết quả transaction đã rollback. Client dùng cùng idempotency key để kiểm tra đơn khi mất response. `/health/ready` dùng một probe DB chung và timeout phản hồi độc lập với timeout của database client. `/health/commerce` cần cả DB và heartbeat hợp lệ.
 
 Catalog và order history dùng cursor theo ID, stable sort createdAt/id, mặc định 20 và tối đa 50. Legacy `games` và `myOrders` giữ kiểu list, cùng giới hạn và args `first`, `after`. Giao diện hiện hành dùng `catalogPage` và `orderHistory` với nextCursor. Order.items có giới hạn 50, offset tối đa 5000 và itemCount cho UI khi legacy có thêm dòng. Không mở list quản trị.
+
+## V0.3.0D
+
+Facet cộng 12.000 cost. Page, games và suggestions cộng 4.800. Tối đa 10 ID mỗi nhóm, áp dụng catalog rate và cost cả fragment. [Catalog search](CATALOG_SEARCH.md)

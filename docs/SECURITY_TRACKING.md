@@ -70,3 +70,7 @@ Thêm danh sách catalog giới hạn 20 và tính chi phí nested trong budget 
 ## V0.3.0C
 
 GH-12 OPEN cho đến khi owner xác nhận rotation. GraphQL storefront không nạp secret RAWG từ Vite. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+MITIGATED trên fixture cho public catalogPage, catalogFacets, catalogSuggestions qua bind SQL, kiểm tra cursor, limit và projection quyền ảnh. GH-12 OPEN. [Catalog search](CATALOG_SEARCH.md)

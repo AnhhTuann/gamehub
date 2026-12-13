@@ -25,3 +25,7 @@ Catalog V0.3.0B đã chuyển commerce sang SKU. Trạng thái kiểm tra và re
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](METADATA_ACQUISITION.md) · [Audit](audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+[Đối soát A–D](audits/V0.3.0_FINAL_VERIFICATION.md). Không nghiệm thu dữ liệu thật. [Catalog search](CATALOG_SEARCH.md)

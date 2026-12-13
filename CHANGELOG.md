@@ -49,3 +49,7 @@ Catalog quan hệ, edition/SKU, giá Decimal, tồn SKU và snapshot đơn mới
 ## V0.3.0C
 
 Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và review với source policy riêng. [Acquisition](docs/METADATA_ACQUISITION.md) · [Audit](docs/audits/V0.3.0C_METADATA_ACQUISITION.md)
+
+## V0.3.0D
+
+Thêm tìm kiếm PostgreSQL, danh sách facet và gợi ý, giữ Game ID và desktop. Cursor catalogPage chuyển sang phiên bản 1. [Catalog search](docs/CATALOG_SEARCH.md)
