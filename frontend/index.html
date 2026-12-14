@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      try {
+        const saved = localStorage.getItem('gamehub-theme') ?? localStorage.getItem('omniwear-theme');
+        document.documentElement.classList.add(saved === 'light' ? 'light' : 'dark');
+      } catch { document.documentElement.classList.add('dark'); }
+    </script>
     <title>GameHub - The Ultimate Game Store</title>
     <meta name="description" content="Discover and buy the latest video games at GameHub." />
   </head>

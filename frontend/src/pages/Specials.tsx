@@ -14,11 +14,11 @@ interface Deal {
 export function Specials() {
   const { data, error, loading } = useQuery<{ externalDeals: Deal[] | null }>(EXTERNAL_DEALS);
   return (
-    <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10">
-      <h1 className="font-pixel text-gamehub-purple mb-6">External deals</h1>
+    <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10">
+      <h1 className="text-title text-gamehub-purple mb-6">External deals</h1>
       <p className="mb-6">Prices from <a href="https://www.cheapshark.com/" className="underline">CheapShark</a>.</p>
       {loading && <p role="status">Loading external deals…</p>}
-      {(error || data?.externalDeals === null) && <p>External deals unavailable.</p>}
+      {(error || data?.externalDeals === null) && <p role="status">External deals unavailable.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {data?.externalDeals?.map(deal => (
           <article key={deal.dealId} className="bg-gamehub-surface rounded-lg border border-gamehub-border p-5">
@@ -29,6 +29,6 @@ export function Specials() {
           </article>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

@@ -93,3 +93,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 Shop, gợi ý, URL, sort, facet và SKU context VERIFIED local. Dữ liệu thật BLOCKED. [Catalog search](CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Shared shell, SearchModal, CartDrawer, mobile navigation và theme được kiểm tra trên Chromium. AuthModal được kiểm tra mở/đóng qua showcase. Login thực qua /auth. Các trạng thái lịch sử phía trên không thay thế [ma trận route hiện hành](audits/V0.4.0A_DESIGN_SYSTEM.md).

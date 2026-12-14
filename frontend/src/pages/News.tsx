@@ -15,7 +15,7 @@ export const News = () => {
         setIsLoading(true);
         const data = await getNewReleasesNews();
         setGames(data);
-      } catch (err: any) {
+      } catch {
         setError('Failed to fetch new releases. Please try again later.');
       } finally {
         setIsLoading(false);
@@ -35,8 +35,8 @@ export const News = () => {
       <div className="max-w-7xl mx-auto">
         {/* Page Header */}
         <div className="mb-10 text-center flex flex-col items-center">
-          <h1 className="text-4xl md:text-5xl font-pixel text-gamehub-purple mb-4 drop-shadow-lg uppercase flex items-center gap-4">
-            <Rss className="w-8 h-8 md:w-10 md:h-10 text-gamehub-purple animate-pulse" />
+          <h1 className="text-title text-gamehub-purple mb-4 drop-shadow-lg uppercase flex items-center gap-4">
+            <Rss className="w-8 h-8 md:w-10 md:h-10 text-gamehub-purple" />
             LATEST TRANSMISSIONS
           </h1>
           <p className="text-gamehub-muted text-sm md:text-base max-w-2xl font-medium tracking-wider mb-2">
@@ -47,10 +47,10 @@ export const News = () => {
         {/* Content */}
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gamehub-purple"></div>
+            <span className="sr-only" role="status">Loading news…</span><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gamehub-purple"></div>
           </div>
         ) : error ? (
-          <div className="text-center text-red-500 bg-gamehub-surface p-6 rounded-lg shadow-lg border border-red-500">
+          <div role="alert" className="text-center text-gamehub-danger bg-gamehub-surface p-6 rounded-lg shadow-lg border border-gamehub-danger">
             <p className="text-lg font-bold">{error}</p>
           </div>
         ) : (

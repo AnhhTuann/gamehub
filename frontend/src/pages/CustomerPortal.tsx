@@ -1,3 +1,5 @@
+import {Dialog} from '../components/common/Dialog'
+import {IconButton} from '../components/common/Button'
 import { formatMoney, type Money } from '../services/money';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -59,20 +61,20 @@ export const CustomerPortal = () => {
   }
 
   const renderOrders = () => {
-    if (loading) return <div className="text-white text-center py-20 font-pixel">LOADING ORDERS...</div>;
+    if (loading) return <div className="text-gamehub-text text-center py-20 font-semibold">LOADING ORDERS...</div>;
     if (error) return <p role="alert" className="text-center py-20">
       {error.graphQLErrors.some(item => item.extensions.code === 'FORBIDDEN')
         ? 'You don’t have access to these orders.'
         : 'Unable to load your orders.'}
     </p>;
-    if (orders.length === 0) return <div className="text-white text-center py-20 font-pixel text-[#6272a4]">NO ORDERS FOUND
+    if (orders.length === 0) return <div className="text-gamehub-text text-center py-20 font-semibold ">NO ORDERS FOUND
       {after && <button className="block mx-auto mt-4" onClick={() => setAfter(undefined)}>First orders page</button>}
     </div>;
 
     return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
-        <h2 className="font-pixel text-lg md:text-xl text-[var(--text-primary)] tracking-wider">
+        <h2 className="font-semibold text-lg md:text-xl text-[var(--text-primary)] tracking-wider">
           ORDER DETAILS
         </h2>
       </div>
@@ -83,38 +85,38 @@ export const CustomerPortal = () => {
       </div>
       {cancelError && <p role="alert">{cancelError}</p>}
       {orders.map((order) => (
-      <div key={order.id} className="bg-zinc-900 border border-zinc-800 rounded-none overflow-hidden hover:border-zinc-700 transition-colors duration-300">
+      <div key={order.id} className="rounded-panel bg-gamehub-surface border border-theme-primary overflow-hidden hover:border-gamehub-border transition-colors duration-300">
         {/* Header */}
-        <div className="p-6 md:p-8 border-b border-zinc-800/80 bg-zinc-900/50 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="p-6 md:p-8 border-b border-theme-primary/80 rounded-panel bg-gamehub-surface/50 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-6 md:gap-12 text-sm">
             <div className="flex flex-col gap-1">
-              <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Order ID</span>
-              <span className="text-white font-mono text-base font-bold break-all">{order.id}</span>
+              <span className="text-gamehub-muted font-medium uppercase tracking-wider text-xs">Order ID</span>
+              <span className="text-gamehub-text font-mono text-base font-bold break-all">{order.id}</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Date Placed</span>
-              <span className="text-zinc-300 font-medium">{new Date(/^\d+$/.test(order.createdAt) ? Number(order.createdAt) : order.createdAt).toLocaleString()}</span>
+              <span className="text-gamehub-muted font-medium uppercase tracking-wider text-xs">Date Placed</span>
+              <span className="text-theme-secondary font-medium">{new Date(/^\d+$/.test(order.createdAt) ? Number(order.createdAt) : order.createdAt).toLocaleString()}</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-zinc-500 font-medium uppercase tracking-wider text-xs">Total Amount</span>
-              <span className="text-white font-bold tracking-wider">{formatMoney(order.totalMoney)}</span>
+              <span className="text-gamehub-muted font-medium uppercase tracking-wider text-xs">Total Amount</span>
+              <span className="text-gamehub-text font-bold tracking-wider">{formatMoney(order.totalMoney)}</span>
             </div>
           </div>
           {order.status === 'PENDING_PAYMENT' && <button
             onClick={() => void cancelOrder(order.id)} disabled={cancelling}
-            className="bg-[var(--accent)] text-black font-bold px-5 py-2 disabled:opacity-50">
+            className="bg-[var(--accent)] text-btn-primary font-bold px-5 py-2 disabled:opacity-50">
             Cancel order
           </button>}
         </div>
 
         {/* Product details and reservation status */}
-        <div className="p-6 md:p-8 flex flex-col xl:flex-row gap-8 xl:gap-12 relative bg-zinc-900/10">
+        <div className="p-6 md:p-8 flex flex-col xl:flex-row gap-8 xl:gap-12 relative rounded-panel bg-gamehub-surface/10">
           <div className="flex-1 flex flex-col gap-6">
             {order.itemCount > order.items.length && <p>Showing {order.items.length} of {order.itemCount} legacy order lines.</p>}
             {order.items.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row gap-6">
-                <div className="w-24 sm:w-32 shrink-0 aspect-video bg-zinc-800 border border-zinc-800 block overflow-hidden group">
-                  <img src={item.game.image || 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&q=80'} alt={item.purchaseSnapshot?.gameTitle ?? item.game.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                <div className="w-24 sm:w-32 shrink-0 aspect-video bg-theme-secondary border border-theme-primary block overflow-hidden group">
+                  <img src="/logo.png" alt={item.purchaseSnapshot?.gameTitle ?? item.game.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                 </div>
                 <div className="flex flex-col justify-center gap-2">
                   <span className="font-sans text-[var(--neon-pink)] text-lg font-bold leading-relaxed max-w-md">
@@ -122,7 +124,7 @@ export const CustomerPortal = () => {
                   </span>
                   <div className="flex flex-col gap-1.5 mt-2">
                     {item.purchaseSnapshot && <span>{item.purchaseSnapshot.edition} · {item.purchaseSnapshot.platform} · {item.purchaseSnapshot.store}</span>}
-                    <span className="text-zinc-300">Quantity {item.quantity} · {formatMoney(item.unitMoney)} per unit</span>
+                    <span className="text-theme-secondary">Quantity {item.quantity} · {formatMoney(item.unitMoney)} per unit</span>
                   </div>
                 </div>
               </div>
@@ -141,40 +143,7 @@ export const CustomerPortal = () => {
     </div>
   )};
 
-  return (
-    <div className="bg-[var(--bg-primary)] flex flex-col font-sans w-full max-w-[100vw] overflow-x-hidden min-h-[80vh]">
-      
-      {/* Mobile Sidebar Toggle Header */}
-      <div className="md:hidden flex items-center justify-between p-6 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] sticky top-0 z-30">
-        <h2 className="font-pixel text-sm font-bold text-[var(--accent)] tracking-wider">PLAYER DASHBOARD</h2>
-        <button aria-label="Portal menu" aria-expanded={isMobileMenuOpen} className="text-zinc-400 hover:text-white transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </div>
-
-      <div className="max-w-7xl mx-auto w-full px-0 md:px-6 py-0 md:py-16 flex flex-col md:flex-row items-start gap-12 relative flex-1">
-        
-        {/* Sidebar Overlay (Mobile) */}
-        <AnimatePresence>
-          {isMobileMenuOpen && (
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/80 z-40 md:hidden backdrop-blur-sm"
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Sidebar Navigation */}
-        <aside className={`
-          fixed md:sticky top-0 md:top-24 left-0 z-50 md:z-auto w-72 md:w-64 h-screen md:h-auto bg-[var(--bg-card)] md:bg-transparent px-6 py-12 md:p-0 border-r border-[var(--border-primary)] md:border-none
-          transform transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col gap-2 
-          ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        `}>
-          <div className="mb-8 md:hidden">
-            <h2 className="font-pixel text-sm font-bold text-[var(--accent)] tracking-wider">PLAYER DASHBOARD</h2>
-          </div>
-          
+  const navigation=<>
           <div className="flex flex-col gap-1 w-full">
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -208,10 +177,26 @@ export const CustomerPortal = () => {
               Sign out everywhere
             </button>
           </div>
-        </aside>
+  </>
+  return (
+    <div className="bg-[var(--bg-primary)] flex flex-col font-sans w-full max-w-[100vw] overflow-x-hidden min-h-[80vh]">
+
+      {/* Mobile Sidebar Toggle Header */}
+      <div className="md:hidden flex items-center justify-between p-6 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] sticky top-0 z-30">
+        <h2 className="font-semibold text-sm font-bold text-[var(--accent)] tracking-wider">PLAYER DASHBOARD</h2>
+        <button aria-label="Portal menu" aria-expanded={isMobileMenuOpen} className="text-gamehub-muted hover:text-gamehub-text transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      <div className="max-w-7xl mx-auto w-full px-0 md:px-6 py-0 md:py-16 flex flex-col md:flex-row items-start gap-12 relative flex-1">
+
+<aside className="hidden md:flex flex-col gap-2 sticky top-24 w-64 shrink-0">{navigation}</aside>
+        {isMobileMenuOpen&&<Dialog title="Portal navigation" side="left" onClose={()=>setIsMobileMenuOpen(false)}>
+        <div className="p-4"><IconButton aria-label="Close portal menu" onClick={()=>setIsMobileMenuOpen(false)}><X/></IconButton>{navigation}</div></Dialog>}
 
         {/* Main Content Area */}
-        <main className="flex-1 w-full px-6 py-10 md:p-0 min-w-0">
+        <div className="flex-1 w-full px-6 py-10 md:p-0 min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -233,7 +218,7 @@ export const CustomerPortal = () => {
                     <span className="text-5xl opacity-90 animate-pulse">👾</span>
                   </div>
                   
-                  <h3 className="font-pixel text-lg md:text-xl text-[var(--accent)] mb-4 tracking-wider uppercase relative z-10">
+                  <h3 className="font-semibold text-lg md:text-xl text-[var(--accent)] mb-4 tracking-wider uppercase relative z-10">
                     Currently unavailable
                   </h3>
                   <p className="text-[var(--text-secondary)] max-w-md text-sm leading-relaxed relative z-10 font-medium">
@@ -249,7 +234,7 @@ export const CustomerPortal = () => {
               )}
             </motion.div>
           </AnimatePresence>
-        </main>
+        </div>
 
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Tags, Monitor, Package, Gift } from 'lucide-react';
 import { getFeaturedGames } from '../../services/api';
@@ -21,13 +21,14 @@ export const HeroBanner = () => {
     return () => { active = false; };
   }, []);
 
+  const reduced=useReducedMotion()
   useEffect(() => {
-    if (games.length === 0 || isHovered) return;
+    if (games.length === 0 || isHovered || reduced) return;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % games.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [games.length, isHovered, currentIndex]);
+  }, [games.length, isHovered, currentIndex,reduced]);
 
   const handleNext = () => {
     setCurrentIndex((prev) => (prev + 1) % games.length);
@@ -69,14 +70,14 @@ export const HeroBanner = () => {
         >
           {/* Left/Right Navigation Arrows (Global) */}
           <button 
-            onClick={handlePrev}
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-20 w-8 md:w-10 flex items-center justify-center bg-black/50 hover:bg-black/80 text-white rounded-r-md opacity-0 group-hover:opacity-100 transition-all z-30"
+            aria-label="Previous game" onClick={handlePrev}
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-20 w-8 md:w-10 flex items-center justify-center bg-black/50 hover:bg-black/80 text-white rounded-r-md opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-all z-30"
           >
             <ChevronLeft className="w-8 h-8" />
           </button>
           <button 
-            onClick={handleNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 h-20 w-8 md:w-10 flex items-center justify-center bg-black/50 hover:bg-black/80 text-white rounded-l-md opacity-0 group-hover:opacity-100 transition-all z-30"
+            aria-label="Next game" onClick={handleNext}
+            className="absolute right-0 top-1/2 -translate-y-1/2 h-20 w-8 md:w-10 flex items-center justify-center bg-black/50 hover:bg-black/80 text-white rounded-l-md opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-all z-30"
           >
             <ChevronRight className="w-8 h-8" />
           </button>
@@ -96,7 +97,7 @@ export const HeroBanner = () => {
                   <img
                     src={activeGame.image || '/logo.png'}
                     alt={activeGame.title}
-                    className="w-full h-full object-cover"
+                    className={activeGame.image?"w-full h-full object-cover":"w-full h-full object-contain"}
                   />
                 </Link>
               </motion.div>
@@ -180,7 +181,7 @@ export const HeroBanner = () => {
                 <Link 
                   to={`/product/${activeGame.id}`} 
                   state={{ productTitle: activeGame.title, productData: activeGame }}
-                  className="px-3 py-1.5 bg-gamehub-purple text-white text-xs font-bold rounded hover:opacity-80 transition-opacity"
+                  className="px-3 py-1.5 bg-gamehub-purple text-btn-primary text-xs font-bold rounded hover:opacity-80 transition-opacity"
                 >
                   VIEW DETAILS
                 </Link>

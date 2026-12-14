@@ -1,3 +1,4 @@
+import {Button} from '../components/common/Button'
 import { cartCurrencyNotice, formatMoney } from '../services/money';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -15,7 +16,7 @@ export const Checkout = () => {
   if (order) return <OrderSuccessModal order={order} />;
   if (!snapshot?.items.length)
     return (
-      <main className="p-8">
+      <div className="p-8">
         {busy ? (
           <p role="status">Loading cart…</p>
         ) : (
@@ -25,12 +26,12 @@ export const Checkout = () => {
         <Link className="block underline" to="/cart">
           Back to cart
         </Link>
-      </main>
+      </div>
     );
 
   return (
-    <main className="max-w-5xl mx-auto w-full p-6 md:py-12 text-gamehub-text">
-      <h1 className="font-pixel text-xl mb-8">Checkout</h1>
+    <div className="max-w-5xl mx-auto w-full p-6 md:py-12 text-gamehub-text">
+      <h1 className="text-title mb-8">Checkout</h1>
       <form
         className="grid gap-6 md:grid-cols-2"
         onSubmit={async (event) => {
@@ -40,14 +41,14 @@ export const Checkout = () => {
           if (created) setOrder(created);
         }}
       >
-        <section className="bg-gamehub-surface border border-gamehub-border rounded-lg p-6 grid gap-4">
+        <section className="bg-gamehub-surface border border-gamehub-border rounded-panel min-w-0 wrap-anywhere p-4 sm:p-6 grid gap-4">
           <h2 className="font-bold">Contact details</h2>
           <label className="grid gap-2">
             Full name
             <input
               required
               maxLength={120}
-              className="border rounded p-3 bg-gamehub-bg"
+              className="field min-w-0"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -58,7 +59,7 @@ export const Checkout = () => {
               required
               type="tel"
               maxLength={32}
-              className="border rounded p-3 bg-gamehub-bg"
+              className="field min-w-0"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
             />
@@ -68,7 +69,7 @@ export const Checkout = () => {
             minutes.
           </p>
         </section>
-        <section className="bg-gamehub-surface border-2 border-gamehub-purple rounded-lg p-6 grid gap-4">
+        <section className="bg-gamehub-surface border-2 border-gamehub-purple rounded-panel min-w-0 wrap-anywhere p-4 sm:p-6 grid gap-4">
           <h2 className="font-bold">Order summary</h2>
           <ul className="grid gap-2">
             {snapshot.items.map((item) => (
@@ -83,23 +84,22 @@ export const Checkout = () => {
           </p>
           {snapshot.checkoutIssue && <p role="alert">{cartCurrencyNotice(snapshot.checkoutIssue)}</p>}
           {error && <p role="alert">{error}</p>}
-          <button
+          <Button loading={busy}
             disabled={
               busy || Boolean(snapshot.checkoutIssue) ||
               snapshot.items.some(
                 (item) => item.quantity > item.maxQuantity,
               )
             }
-            className="bg-gamehub-purple text-white font-bold rounded px-4 py-3 disabled:opacity-50"
             type="submit"
           >
             {busy ? 'Working…' : 'Create order'}
-          </button>
+          </Button>
           <Link to="/cart" className="underline">
             Back to cart
           </Link>
         </section>
       </form>
-    </main>
+    </div>
   );
 };

@@ -3,7 +3,7 @@ import { SELLING_PRODUCT, SELLING_PRODUCT_BY_RAWG } from '../graphql/queries';
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ChevronRight, Star } from 'lucide-react';
+import { ChevronRight, Star, Gamepad2 } from 'lucide-react';
 import { Game } from '../types';
 import { PurchaseButton } from '../components/common/PurchaseButton';
 
@@ -35,7 +35,7 @@ const MetaRow = ({ icon, label, value }: { icon: React.ReactNode; label: string;
   <div className="flex items-center gap-3 py-2.5">
     <span className="text-[var(--accent)] shrink-0">{icon}</span>
     <span className="text-sm text-[var(--text-muted)] w-28 shrink-0 font-medium tracking-wide">{label}</span>
-    <span className="text-sm font-semibold" style={{ color: '#f8f8f2' }}>{value}</span>
+    <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{value}</span>
   </div>
 );
 
@@ -55,7 +55,7 @@ const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
     const specItem = (label: string, value: string) => (
       <li key={label} className="flex items-start gap-2 py-1.5 border-b border-[rgba(189,147,249,0.08)] last:border-0">
         <span className="text-[var(--text-muted)] w-20 shrink-0 text-xs font-semibold uppercase tracking-wide mt-0.5">{label}</span>
-        <span className="text-sm" style={{ color: '#f8f8f2' }}>{value}</span>
+        <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{value}</span>
       </li>
     );
     return (
@@ -64,7 +64,7 @@ const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
         <div className="rounded-lg border p-6" style={{ background: 'rgba(68,71,90,0.40)', borderColor: 'rgba(189,147,249,0.30)' }}>
           <div className="flex items-center gap-2 mb-5">
             <div className="w-2 h-2 rounded-full bg-[var(--neon-orange)]" />
-            <h4 className="font-pixel text-[9px] text-[var(--accent)] tracking-wider">MINIMUM</h4>
+            <h4 className="font-bold text-xs text-[var(--accent)] tracking-wider">MINIMUM</h4>
           </div>
           <ul className="space-y-0">
             {specItem('OS', 'Windows 10 64-bit')}
@@ -77,8 +77,8 @@ const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
         {/* Recommended specs card */}
         <div className="rounded-lg border p-6" style={{ background: 'rgba(68,71,90,0.40)', borderColor: 'rgba(80,250,123,0.30)' }}>
           <div className="flex items-center gap-2 mb-5">
-            <div className="w-2 h-2 rounded-full bg-[var(--neon-green)]" />
-            <h4 className="font-pixel text-[9px] text-[var(--neon-green)] tracking-wider">RECOMMENDED</h4>
+            <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />
+            <h4 className="font-bold text-xs text-[var(--accent)] tracking-wider">RECOMMENDED</h4>
           </div>
           <ul className="space-y-0">
             {specItem('OS', 'Windows 10/11 64-bit')}
@@ -199,7 +199,7 @@ export const ProductDetail = () => {
   if (!game) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 py-20">
-        <span className="text-6xl">🎮</span>
+        <Gamepad2 aria-hidden className="size-14"/>
         <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{(catalog.error || external.error) ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
         <Link to="/shop" className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
           → Back to Catalog
@@ -228,13 +228,13 @@ export const ProductDetail = () => {
         transition={{ duration: 0.5 }}
       >
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.5fr] gap-8 items-start">
-          
+
           {/* ===== LEFT COLUMN — Media ===== */}
-          <div className="flex flex-col gap-4 sticky top-24">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
             {/* Main Image */}
             <div
-              className="relative w-full rounded-xl overflow-hidden border-2 border-[var(--accent)] flex items-center justify-center p-6 shadow-[0_0_20px_var(--accent-glow)]"
-              style={{ background: '#1c1c24', aspectRatio: '3/4' }}
+              className="relative w-full aspect-cover bg-theme-secondary rounded-xl overflow-hidden border-2 border-[var(--accent)] flex items-center justify-center p-6 shadow-[0_0_20px_var(--accent-glow)]"
+
             >
               <img
                 src={allImages.includes(selectedImage) ? selectedImage : (allImages[0] ?? '/logo.png')}
@@ -263,7 +263,7 @@ export const ProductDetail = () => {
               {/* Fill empty slots with placeholder */}
               {allImages.length < 5 && [...Array(5 - allImages.length)].map((_, i) => (
                 <div key={`placeholder-${i}`} className="aspect-video rounded border-2 border-[var(--border-primary)] flex items-center justify-center" style={{ background: 'linear-gradient(to bottom right, var(--card-fallback-from), var(--card-fallback-to))' }}>
-                  <span className="text-lg opacity-30">🎮</span>
+                  <Gamepad2 aria-hidden/>
                 </div>
               ))}
             </div>
@@ -271,10 +271,10 @@ export const ProductDetail = () => {
 
           {/* ===== RIGHT COLUMN — Product Info ===== */}
           <div className="flex flex-col py-4">
-            {/* Title — Pixel font, purple-pink glow */}
-            <h1 className="font-pixel text-3xl md:text-4xl leading-tight mb-4 tracking-wider">
-              <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(to right, var(--logo-from), var(--logo-to))' }}>
-                {game.title.toUpperCase()}
+            {/* Product title */}
+            <h1 className="text-title leading-tight mb-4">
+              <span className="text-gamehub-text">
+                {game.title}
               </span>
             </h1>
 
@@ -289,26 +289,26 @@ export const ProductDetail = () => {
 
             {/* Meta & Price / Buttons Row */}
             <div className="flex flex-col md:flex-row justify-between items-start gap-8 mb-8">
-              
+
               {/* Left Side: Metadata & Rating */}
               <div className="flex flex-col gap-2">
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Category:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.genres?.map(({ name }) => name).join(', ') || game.genre?.name || 'Unknown'}</span>
+                  <span className="font-semibold text-gamehub-text">{game.genres?.map(({ name }) => name).join(', ') || game.genre?.name || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Platform:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.catalogPlatforms?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
+                  <span className="font-semibold text-gamehub-text">{game.catalogPlatforms?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Developer:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.catalogDevelopers?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
+                  <span className="font-semibold text-gamehub-text">{game.catalogDevelopers?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
                 </div>
                 <div className="text-sm">
                   <span className="text-[var(--text-muted)] w-24 inline-block">Release Date:</span>
-                  <span className="font-semibold text-[#f8f8f2]">{game.released ? new Date(game.released).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase() : 'TBA'}</span>
+                  <span className="font-semibold text-gamehub-text">{game.released ? new Date(game.released).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase() : 'TBA'}</span>
                 </div>
-                
+
                 <div>Publisher {game.catalogPublishers?.map(({ name }) => name).join(', ') || 'Unknown'}</div>
                 {game.metadataAttribution && <a href="https://rawg.io/" className="underline">Metadata from RAWG</a>}
                 {game.media?.some(({ attribution }) => attribution) && (

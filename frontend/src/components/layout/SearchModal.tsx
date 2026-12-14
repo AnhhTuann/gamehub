@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Dialog } from '../common/Dialog';
+import { useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useQuery } from '@apollo/client';
 import { CATALOG_SUGGESTIONS } from '../../graphql/queries';
@@ -23,23 +24,11 @@ export function SearchModal({
 }
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
   const search = term.trim();
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement;
-    element.showModal();
-    input.current?.focus();
-    return () => {
-      element.close();
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, []);
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search), 300);
     return () => clearTimeout(timer);
@@ -55,16 +44,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const games =
     ready && !loading && !error ? (data?.catalogSuggestions ?? []) : [];
   return (
-    <dialog
-      ref={dialog}
-      aria-label="Game search"
-      onCancel={onClose}
-      className="m-auto w-full max-w-xl rounded-xl bg-gamehub-surface text-gamehub-text backdrop:bg-black/70 p-5"
-    >
+    <Dialog title="Game search" onClose={onClose}>
       <div className="flex items-center gap-3">
         <Search aria-hidden />
         <input
-          ref={input}
           aria-label="Search titles"
           placeholder="Search titles"
           maxLength={120}
@@ -102,7 +85,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             }
           }}
         />
-        <button aria-label="Close search" onClick={onClose}>
+        <button
+          className="size-11 grid place-items-center"
+          aria-label="Close search"
+          onClick={onClose}
+        >
           <X />
         </button>
       </div>
@@ -125,7 +112,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           to={'/product/' + encodeURIComponent(game.id)}
           className={
-            'flex items-center gap-4 p-3 rounded-lg hover:bg-white/10 ' +
+            'flex items-center gap-4 p-3 rounded-lg hover:bg-accent-subtle ' +
             (active === i ? 'ring-2 ring-gamehub-purple' : '')
           }
         >
@@ -134,7 +121,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             alt=""
             className="w-12 h-12 object-cover"
           />
-          <span>
+          <span className="min-w-0 wrap-anywhere">
             {game.title}
             {game.coverAttribution && (
               <small className="block">
@@ -149,6 +136,6 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           </span>
         </Link>
       ))}
-    </dialog>
+    </Dialog>
   );
 }

@@ -40,3 +40,7 @@ Chọn staging/approve, giữ scalar fields Game hiện hữu và lưu observati
 ## V0.3.0D
 
 ADR chọn full-text PostgreSQL simple kết hợp so khớp chuỗi, chưa cần extension. [Catalog search](CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Chọn một nguồn token CSS cho cả hai theme và giữ alias cho migration từng trang. Dùng select và dialog native để tránh phụ thuộc UI mới. CSS :has khóa scroll kể cả lớp lồng nhau. Bootstrap đồng bộ với ThemeProvider trước khi paint. [Chi tiết](DESIGN_SYSTEM.md).

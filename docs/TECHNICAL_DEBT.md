@@ -51,3 +51,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 OPEN cho Float mirrors, commercial fields legacy bị đóng băng, GraphQL cũ, caller catalog trùng, bundle >500 kB, shared inventory lock, rate single-instance, GH-12, p95 facets và price sort. Dữ liệu, media, mapping và GUI còn BLOCKED. [Catalog search](CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Còn bundle >500 kB, font ngoài, review và requirements mẫu, một số class literal, hover/animation cũ và heading độc lập. Cần đọc bằng screen reader, kiểm tra các ngôn ngữ, font CJK, thiết bị thật và ảnh được cấp quyền. Tiếp tục theo dõi price sort và facet p95. [Kiểm kê](audits/V0.4.0A_DESIGN_SYSTEM.md).

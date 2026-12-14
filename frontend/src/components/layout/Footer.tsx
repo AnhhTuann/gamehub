@@ -1,95 +1,28 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../common/BrandLogo';
-import { Github, Twitter, MessageCircle, Youtube } from 'lucide-react';
-
-export const Footer = () => {
+export function Footer() {
   return (
-    <footer className="bg-gamehub-bg border-t border-gamehub-border transition-colors duration-300 mt-auto">
-      {/* Main footer content */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 items-start">
-          {/* Logo & description */}
-          <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
-            <Link to="/">
-              <BrandLogo />
+    <footer className="bg-theme-secondary border-t border-theme-primary">
+      <div className="frame flex flex-wrap items-center justify-between gap-6 py-10">
+        <Link to="/">
+          <BrandLogo />
+        </Link>
+        <nav
+          aria-label="Footer"
+          className="flex flex-wrap gap-x-6 text-sm text-theme-secondary"
+        >
+          {Object.entries({
+            shop: 'Game catalog',
+            specials: 'Weekly specials',
+            news: 'Store news',
+            cart: 'View cart',
+          }).map(([path, name]) => (
+            <Link key={path} className="py-3 hover:underline" to={'/' + path}>
+              {name}
             </Link>
-            <p className="text-gamehub-muted text-sm leading-relaxed max-w-xs">
-              Your retro-futuristic game store. Classic titles, indie gems, and modern masterpieces — all at unbeatable prices.
-            </p>
-            {/* Pixel collectibles on the desk */}
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-lg" title="Pixel Sword">⚔️</span>
-              <span className="text-lg" title="Pixel Potion">🧪</span>
-              <span className="text-lg" title="Pixel Shield">🛡️</span>
-              <span className="text-lg" title="Pixel Gem">💎</span>
-              <span className="text-lg" title="Pixel Crown">👑</span>
-            </div>
-          </div>
-
-          {/* Links */}
-          <div className="flex flex-col gap-3">
-            <h4 className="font-pixel text-[9px] text-gamehub-purple tracking-wider mb-2">LINKS</h4>
-            <a href="#" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Terms of Service</a>
-            <a href="#" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Privacy Policy</a>
-            <a href="#" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Support Center</a>
-            <a href="#" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Contact Us</a>
-            <a href="#" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Refund Policy</a>
-          </div>
-
-          {/* Browse */}
-          <div className="flex flex-col gap-3">
-            <h4 className="font-pixel text-[9px] text-gamehub-purple tracking-wider mb-2">BROWSE</h4>
-            <Link to="/shop" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Game Catalog</Link>
-            <Link to="/shop" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Weekly Specials</Link>
-            <Link to="/shop" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">New Releases</Link>
-            <Link to="/shop" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">Top Rated</Link>
-            <Link to="/shop" className="text-sm text-gamehub-muted hover:text-gamehub-purple transition-colors">FAQ</Link>
-          </div>
-
-          {/* Social & Newsletter */}
-          <div className="flex flex-col gap-4">
-            <h4 className="font-pixel text-[9px] text-gamehub-purple tracking-wider mb-2">CONNECT</h4>
-            <p className="text-sm text-gamehub-muted leading-relaxed">
-              Follow us for deals, updates, and gaming news.
-            </p>
-            <div className="flex gap-3">
-              {[
-                { icon: <Github className="w-4 h-4" />, label: 'GitHub' },
-                { icon: <Twitter className="w-4 h-4" />, label: 'Twitter' },
-                { icon: <MessageCircle className="w-4 h-4" />, label: 'Discord' },
-                { icon: <Youtube className="w-4 h-4" />, label: 'YouTube' },
-              ].map((social, i) => (
-                <a 
-                  key={i} 
-                  href="#" 
-                  aria-label={social.label}
-                  className="w-10 h-10 bg-gamehub-surface border border-gamehub-border hover:border-gamehub-purple hover:text-gamehub-purple text-gamehub-muted flex items-center justify-center rounded-md transition-all duration-200 hover:-translate-y-0.5"
-                  style={{ boxShadow: '2px 2px 0 0 rgba(0,0,0,0.2)' }}
-                >
-                  {social.icon}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Bar */}
-      <div className="border-t border-gamehub-border">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-gamehub-muted">
-            &copy; {new Date().getFullYear()} GameHub. All Rights Reserved.
-          </p>
-          <div className="flex items-center gap-1.5 text-xs text-gamehub-muted">
-            <span>Powered by</span>
-            <span className="text-gamehub-purple">Pixels</span>
-            <span>&</span>
-            <span className="text-pink-500">Passion</span>
-            <span className="ml-2">🎮</span>
-          </div>
-        </div>
+          ))}
+        </nav>
       </div>
     </footer>
   );
-};
+}

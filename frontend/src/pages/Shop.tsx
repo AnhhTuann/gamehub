@@ -1,3 +1,5 @@
+import {Skeleton} from '../components/common/Skeleton'
+import {Button} from '../components/common/Button'
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { CATALOG_FACETS, SELLING_CATALOG } from '../graphql/queries';
@@ -36,7 +38,7 @@ const sorts = [
 const currencies = ['USD', 'VND', 'EUR', 'JPY', 'KWD'];
 type Facet = { kind: string; id: string; name: string; count: number };
 const control =
-  'block w-full mt-1 rounded border border-gamehub-border p-2 bg-gamehub-surface text-gamehub-text';
+  'field block mt-1';
 
 export function Shop() {
   const [params, setParams] = useSearchParams();
@@ -90,9 +92,9 @@ export function Shop() {
     setParams(target);
   }
   return (
-    <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
-      <h1 className="font-pixel text-center mb-8 text-gamehub-purple">
-        GAME CATALOG
+    <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
+      <h1 className="text-title mb-8">
+        Game catalog
       </h1>
       <form
         key={params.toString()}
@@ -219,16 +221,12 @@ export function Shop() {
               {label}
             </label>
           ))}
-          <button className="bg-gamehub-purple text-black rounded px-4 py-2 font-bold">
-            Apply filters
-          </button>
-          <button
-            type="button"
-            className="underline"
+          <Button type="submit">Apply filters</Button>
+          <Button variant="ghost"
             onClick={() => setParams({})}
           >
             Clear all
-          </button>
+          </Button>
         </div>
         <p className="text-sm break-words">
           Applied ·{' '}
@@ -268,12 +266,7 @@ export function Shop() {
           </button>
         </p>
       ) : loading ? (
-        <div
-          role="status"
-          className="h-40 animate-pulse bg-gamehub-surface rounded p-5"
-        >
-          Loading catalog…
-        </div>
+        <Skeleton label="Loading catalog…"/>
       ) : (
         data &&
         (data.catalogPage.items.length ? (
@@ -298,6 +291,6 @@ export function Shop() {
           </button>
         )}
       </div>
-    </main>
+    </div>
   );
 }

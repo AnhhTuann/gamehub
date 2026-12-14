@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Star, X } from 'lucide-react';
+import { Star, X, Gamepad2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Game } from '../../types';
 
@@ -57,8 +57,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, sel
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gamehub-surface border-b border-gamehub-border">
-            <span className="text-4xl opacity-60 mb-2">👾</span>
-            <span className="font-pixel text-[10px] text-gamehub-muted tracking-widest font-bold">DATA MISSING</span>
+            <Gamepad2 aria-hidden className="size-10 text-accent mb-2"/>
+            <span className="text-xs text-gamehub-muted tracking-widest font-bold">Cover unavailable</span>
           </div>
         )}
         {/* Subtle scanline overlay */}
@@ -93,7 +93,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onRemove, sel
 
           {/* Title - Sans-serif */}
           <Link to={path} state={{ productTitle: product.title, productData: product }}>
-            <h3 className="text-sm font-bold leading-snug text-gamehub-text group-hover:text-gamehub-purple transition-colors line-clamp-2">
+            <h3 className="text-sm font-bold leading-snug text-gamehub-text group-hover:text-gamehub-purple transition-colors wrap-anywhere">
               {product.title || 'Unknown Title'}
             </h3>
           </Link>

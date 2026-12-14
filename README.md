@@ -48,3 +48,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 Shop hỗ trợ gợi ý, bộ lọc theo SKU, giá chính xác theo currency và phân trang bằng URL. [Catalog search](docs/CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Mở `/design` bằng Vite dev để xem [Dracula UI](docs/DESIGN_SYSTEM.md) với dữ liệu tổng hợp. [Kiểm kê](docs/audits/V0.4.0A_DESIGN_SYSTEM.md) · [Bằng chứng QA](docs/audits/V0.4.0A_VISUAL_QA.md).

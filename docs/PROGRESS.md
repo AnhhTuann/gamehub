@@ -29,3 +29,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 [Đối soát A–D](audits/V0.3.0_FINAL_VERIFICATION.md). Không nghiệm thu dữ liệu thật. [Catalog search](CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Đã triển khai nền UI dùng chung và kiểm thử local. Trạng thái phát hành đối chiếu [QA](audits/V0.4.0A_VISUAL_QA.md) và Actions trên đúng SHA. B–E chưa triển khai. GUI Windows, quyền dữ liệu, mapping thương mại và production vẫn BLOCKED.

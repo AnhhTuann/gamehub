@@ -29,3 +29,7 @@ Chạy importer với role metadata riêng trên PostgreSQL test. Giữ credenti
 ## V0.3.0D
 
 Giữ điều kiện bán trên cùng SKU, cursor gắn fingerprint, giá Decimal, cover có quyền. Benchmark chỉ chạy trên Compose gamehub_test riêng chưa seed commerce. [Catalog search](docs/CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Đọc [design system](docs/DESIGN_SYSTEM.md) trước khi đổi UI. Dùng token semantic, Button với submit tường minh và Dialog native. Chạy regression hai theme, Tab/Escape, reduced motion và kiểm tra ảnh local. Chỉ dùng projection được phép hiển thị và giữ showcase trong Vite dev.

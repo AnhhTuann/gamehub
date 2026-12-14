@@ -4,10 +4,10 @@ import { HeroBanner } from '../components/home/HeroBanner';
 import { BrowseGameHub } from '../components/home/BrowseGameHub';
 
 const BROWSE_CATEGORIES = [
-  { name: 'Action', image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=800' },
-  { name: 'RPG', image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&q=80&w=800' },
-  { name: 'Strategy', image: 'https://images.unsplash.com/photo-1518908336710-4e1cf821d3d1?auto=format&fit=crop&q=80&w=800' },
-  { name: 'Indie', image: 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&q=80&w=800' }
+  { name: 'Action', image: '/logo.png' },
+  { name: 'RPG', image: '/logo.png' },
+  { name: 'Strategy', image: '/logo.png' },
+  { name: 'Indie', image: '/logo.png' }
 ];
 
 export const Home = () => {
@@ -16,9 +16,9 @@ export const Home = () => {
       
       {/* 1. Featured & Recommended */}
       <div className="max-w-7xl mx-auto px-4 md:px-6 pt-8">
-        <h2 className="font-pixel text-lg md:text-xl text-gamehub-text tracking-wider mb-6">
+        <h1 className="text-lg md:text-xl text-gamehub-text tracking-wider mb-6">
           FEATURED & RECOMMENDED
-        </h2>
+        </h1>
       </div>
       <HeroBanner />
 
@@ -29,7 +29,7 @@ export const Home = () => {
       {/* 3. Browse by Category */}
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
         <div className="flex items-center gap-3 mb-8">
-          <Grid className="w-6 h-6 text-orange-500" />
+          <Grid className="w-6 h-6 text-accent" />
           <h2 className="font-pixel text-lg text-gamehub-text tracking-wider">BROWSE BY CATEGORY</h2>
         </div>
         
@@ -40,7 +40,7 @@ export const Home = () => {
               key={cat.name}
               className="relative aspect-video rounded-lg overflow-hidden group cursor-pointer border-2 border-gamehub-border hover:border-gamehub-purple transition-all"
             >
-              <img src={cat.image} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-60 group-hover:opacity-100" />
+              <img src={cat.image} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-60 group-hover:opacity-100" />
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/80 to-transparent">
                 <span className="font-pixel text-sm md:text-base text-white tracking-widest drop-shadow-[2px_2px_0_rgba(0,0,0,1)]">
                   {cat.name.toUpperCase()}

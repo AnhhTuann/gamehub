@@ -39,3 +39,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 Catalog gọi search qua Prisma chung. SQL chọn trang, resolver tải quan hệ theo lô, không phụ thuộc provider. [Catalog search](CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+ThemeProvider và MotionConfig bao quanh router views. MainLayout sở hữu main, header, footer và CartDrawer. Native dialog ở top layer đóng theo location key. UI đọc store và GraphQL hiện có, không định giá hoặc quyết định quyền. [Hợp đồng](DESIGN_SYSTEM.md).

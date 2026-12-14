@@ -1,185 +1,153 @@
-import React, { useState } from 'react';
-import { ShoppingBag, Menu, X, User, Search, Sun, Moon, LogOut } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import {
+  ShoppingBag,
+  Menu,
+  X,
+  User,
+  Search,
+  Sun,
+  Moon,
+  LogOut,
+} from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuthStore } from '../../store/useAuthStore';
 import { signOut } from '../../services/session';
 import { SearchModal } from './SearchModal';
 import { BrandLogo } from '../common/BrandLogo';
+import { Button, IconButton } from '../common/Button';
+import { Dialog } from '../common/Dialog';
 
-export const Navbar = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const cartCount = useCartStore(state => state.snapshot?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0);
-  const openCart = useCartStore((state) => state.openCart);
+const links = [
+  ['Catalog', '/shop'],
+  ['Specials', '/specials'],
+  ['News', '/news'],
+];
+export function Navbar() {
+  const [overlay, setOverlay] = useState<'menu' | 'search' | null>(null);
+  const close = () => setOverlay(null);
+  const count = useCartStore(
+    (s) => s.snapshot?.items.reduce((n, i) => n + i.quantity, 0) ?? 0,
+  );
+  const openCart = useCartStore((s) => s.openCart);
   const { toggleTheme, isDark } = useTheme();
   const { status, user } = useAuthStore();
-  const isLoggedIn = status === 'AUTHENTICATED';
-  const location = useLocation();
-  const [searchOpen,setSearchOpen] = useState(false);
-
-  const navLinks = [
-    { label: 'Catalog', path: '/shop' },
-    { label: 'Specials', path: '/specials' },
-    { label: 'News', path: '/news' },
-  ];
-
+  const signed = status === 'AUTHENTICATED';
+  const account = signed ? '/portal' : '/auth';
+  const navigation = links.map(([label, path]) => (
+    <NavLink
+      key={path}
+      to={path}
+      onClick={close}
+      className="py-3 text-sm font-semibold text-theme-secondary hover:text-accent aria-[current=page]:text-accent aria-[current=page]:underline underline-offset-8 decoration-2"
+    >
+      {label}
+    </NavLink>
+  ));
   return (
     <>
-      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
-      <nav className="sticky top-0 z-50 bg-theme-elevated border-b border-[var(--border-primary)] backdrop-blur-md transition-colors duration-300">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
-          {/* Left: Mobile menu + Logo */}
-          <div className="flex items-center gap-4 md:gap-6">
-            <button
-              className="lg:hidden p-1 text-theme-secondary hover:text-[var(--accent)] transition-colors"
-              onClick={() => setIsMobileMenuOpen(true)}
+      <header className="sticky top-0 z-[var(--z-nav)] bg-theme-elevated border-b border-theme-primary">
+        <div className="frame flex h-[var(--header)] items-center gap-1 lg:gap-12">
+          <IconButton
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            className="lg:hidden"
+            onClick={() => setOverlay('menu')}
+          >
+            <Menu size={20} />
+          </IconButton>
+          <Link className="flex" to="/">
+            <BrandLogo />
+          </Link>
+          <nav aria-label="Primary" className="hidden lg:flex gap-8">
+            {navigation}
+          </nav>
+          <div className="ml-auto flex items-center sm:gap-1">
+            <IconButton
+              aria-label="Search games"
+              aria-haspopup="dialog"
+              onClick={() => setOverlay('search')}
             >
-              <Menu className="w-5 h-5" />
-            </button>
-            <Link to="/">
-              <BrandLogo />
-            </Link>
-          </div>
-
-          {/* Center: Nav links - SANS-SERIF font */}
-          <div className="hidden lg:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.label}
-                to={link.path}
-                className={`text-sm font-medium tracking-wide transition-all duration-200 relative py-1 border-b-2 ${
-                  location.pathname === link.path
-                    ? 'text-[var(--accent)] border-[var(--accent)]'
-                    : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--accent)] hover:border-[var(--accent)]'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-
-          {/* Right: Actions */}
-          <div className="flex items-center gap-1 md:gap-2">
-            <button aria-label="Search games" className="p-2" onClick={() => setSearchOpen(true)}>
-              <Search className="w-5 h-5" />
-            </button>
-
-            <button 
-              onClick={toggleTheme}
-              className="p-2 text-[var(--text-secondary)] hover:text-[var(--neon-yellow)] transition-colors"
+              <Search size={20} />
+            </IconButton>
+            <IconButton
               aria-label="Toggle theme"
+              aria-pressed={!isDark}
+              onClick={toggleTheme}
             >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-
-            {isLoggedIn ? (
-              <div className="hidden sm:flex items-center gap-3 ml-2 border-l border-[var(--border-primary)] pl-4">
-                <Link to="/portal" className="text-sm font-bold text-[var(--accent)] hover:text-[var(--neon-pink)] transition-colors">
-                  Hi, {user?.name}
-                </Link>
-                <button 
-                  onClick={() => void signOut()}
-                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-tertiary)] rounded transition-colors"
-                  title="Logout"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <Link 
-                to="/auth" 
-                className="hidden sm:flex p-2 text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+              {isDark ? <Sun size={20} /> : <Moon size={20} />}
+            </IconButton>
+            <Link
+              to={account}
+              aria-label={signed ? 'My account' : 'Sign in'}
+              className="hidden sm:flex min-h-11 px-3 items-center gap-2 hover:text-accent text-sm font-semibold"
+            >
+              <User size={20} />
+              <span className="max-w-32 truncate">
+                {signed ? `Hi, ${user?.name}` : 'Sign in'}
+              </span>
+            </Link>
+            {signed && (
+              <IconButton
+                className="hidden sm:flex"
+                aria-label="Logout"
+                onClick={() => void signOut()}
               >
-                <User className="w-5 h-5" />
-              </Link>
+                <LogOut size={18} />
+              </IconButton>
             )}
-
-            {/* Cart button with Dracula badge */}
-            <button 
-              aria-label={`Cart, ${cartCount} items`} onClick={openCart}
-              className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+            <IconButton
+              variant="secondary"
+              aria-label={`Cart, ${count} items`}
+              aria-haspopup="dialog"
+              className="relative"
+              onClick={openCart}
             >
-              <ShoppingBag className="w-5 h-5" />
-              <AnimatePresence>
-                {cartCount > 0 && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    key={cartCount}
-                    className="absolute -top-0.5 -right-0.5 bg-[var(--danger)] text-white text-[10px] font-bold w-4.5 h-4.5 flex items-center justify-center rounded-full border-2 border-[var(--bg-primary)]"
-                  >
-                    {cartCount}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </button>
+              <ShoppingBag size={20} />
+              {count > 0 && (
+                <span className="absolute -top-1 -right-1 rounded-full px-1 min-w-5 bg-accent text-btn-primary text-xs leading-5">
+                  {count}
+                </span>
+              )}
+            </IconButton>
           </div>
         </div>
-      </nav>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 lg:hidden"
-              style={{ backgroundColor: 'var(--overlay)' }}
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 left-0 bottom-0 w-4/5 max-w-sm bg-[var(--bg-primary)] border-r-2 border-[var(--accent)] z-50 flex flex-col p-6 lg:hidden"
+      </header>
+      <SearchModal isOpen={overlay === 'search'} onClose={close} />
+      {overlay === 'menu' && (
+        <Dialog title="Navigation" side="left" onClose={close}>
+          <div className="p-6 flex justify-between items-center">
+            <Link to="/" onClick={close}>
+              <BrandLogo />
+            </Link>
+            <IconButton aria-label="Close menu" onClick={close}>
+              <X />
+            </IconButton>
+          </div>
+          <nav className="grid gap-2 px-6" aria-label="Mobile">
+            {navigation}
+            <Link
+              className="py-3 border-t border-theme-primary"
+              to={account}
+              onClick={close}
             >
-              <div className="flex justify-between items-center mb-10">
-                <Link to="/" onClick={() => setIsMobileMenuOpen(false)}>
-                  <BrandLogo />
-                </Link>
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="flex flex-col gap-1">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.label}
-                    to={link.path}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`px-4 py-3 text-sm font-medium tracking-wide transition-colors rounded-md border-l-3 ${
-                      location.pathname === link.path
-                        ? 'bg-[var(--accent-subtle)] text-[var(--accent)] border-[var(--accent)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--accent)] border-transparent hover:border-[var(--accent)] hover:bg-[var(--accent-subtle)]'
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </div>
-              <div className="mt-auto border-t border-[var(--border-primary)] pt-6 flex flex-col gap-1">
-                <Link to="/portal" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors rounded-md">
-                  <User className="w-4 h-4" />
-                  Account
-                </Link>
-                <button onClick={() => { setIsMobileMenuOpen(false); openCart(); }} className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors w-full text-left rounded-md">
-                  <ShoppingBag className="w-4 h-4" />
-                  Cart ({cartCount})
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+              {signed ? 'My account' : 'Sign in'}
+            </Link>
+            {signed && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  close();
+                  void signOut();
+                }}
+              >
+                Logout
+              </Button>
+            )}
+          </nav>
+        </Dialog>
+      )}
     </>
   );
-};
+}

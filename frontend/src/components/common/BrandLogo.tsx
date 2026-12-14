@@ -1,26 +1,15 @@
-import React from 'react';
-
-interface BrandLogoProps {
-  collapsed?: boolean;
-}
-
-export const BrandLogo: React.FC<BrandLogoProps> = ({ collapsed = false }) => {
+import { Gamepad2 } from 'lucide-react';
+export function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <div className="flex items-center gap-3 cursor-pointer select-none group">
-      {/* Icon tay cầm chơi game */}
-      <span className="text-3xl filter drop-shadow-[2px_2px_0_rgba(0,0,0,1)] group-hover:scale-110 transition-transform duration-200">
-        🎮
+    <span className="inline-flex items-center gap-2 font-black tracking-tight text-lg sm:text-xl">
+      <span className="grid size-9 place-items-center rounded-control bg-accent text-btn-primary">
+        <Gamepad2 aria-hidden />
       </span>
-      
-      {/* Text Logo phong cách Dracula */}
       {!collapsed && (
-        <h1 
-          className="font-pixel text-2xl tracking-widest text-transparent bg-clip-text drop-shadow-[3px_3px_0_rgba(0,0,0,1)]"
-          style={{ backgroundImage: 'linear-gradient(to right, var(--logo-from), var(--logo-to))' }}
-        >
-          GAMEHUB
-        </h1>
+        <span className="max-[360px]:sr-only">
+          Game<span className="text-accent">Hub</span>
+        </span>
       )}
-    </div>
+    </span>
   );
-};
+}

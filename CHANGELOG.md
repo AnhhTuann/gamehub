@@ -53,3 +53,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.3.0D
 
 Thêm tìm kiếm PostgreSQL, danh sách facet và gợi ý, giữ Game ID và desktop. Cursor catalogPage chuyển sang phiên bản 1. [Catalog search](docs/CATALOG_SEARCH.md)
+
+## V0.4.0A
+
+Hợp nhất token Dracula và Lavender, chuyển preference có fallback, bổ sung primitive React, menu responsive, skip link, focus dialog lồng nhau và showcase dev. Bỏ ảnh ngoài dự phòng trong các route đang mount. Xem [QA](docs/audits/V0.4.0A_VISUAL_QA.md).

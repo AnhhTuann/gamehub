@@ -26,7 +26,7 @@ export function PurchaseButton({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-gamehub-green text-sm">
+      <span className="text-gamehub-text text-sm font-semibold">
         {formatMoney(listing.price.money)}
       </span>
       {status === 'AUTHENTICATED' ? (
