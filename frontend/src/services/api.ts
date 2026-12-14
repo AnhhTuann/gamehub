@@ -9,7 +9,6 @@ export async function getCatalog() {
   return data.catalogPage.items;
 }
 
-export const getFeaturedGames = () => getCatalog().then(items => items.slice(0, 6));
 export const getNewReleasesNews = () => getCatalog().then(items =>
   items.filter(game => game.released)
     .sort((left, right) => (right.released ?? '').localeCompare(left.released ?? '')),

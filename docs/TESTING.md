@@ -64,3 +64,7 @@ Live suite bổ sung catalog.e2e.spec.ts. [Lệnh và kết quả](audits/V0.3.0
 ## V0.4.0A
 
 Chạy `npm test`, `npm run build`, `npm run test:e2e`. Chạy metadata-integration trước live suite trong gamehub_test. Xem [quy trình ảnh, zoom, contrast và giới hạn](audits/V0.4.0A_VISUAL_QA.md).
+
+## V0.4.0B
+
+Tách Playwright mô phỏng truy vấn công khai khỏi 14 ca live qua API và gamehub_test. Lệnh và số liệu tại [hồ sơ storefront](milestones/V0.4.0B.md).

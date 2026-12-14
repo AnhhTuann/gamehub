@@ -1,22 +1,50 @@
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { SELLING_CATALOG } from '../../graphql/queries';
 import { ProductCard } from '../common/ProductCard';
-import type { Game } from '../../types';
+import { Skeleton } from '../common/Skeleton';
+import { Button } from '../common/Button';
+import type { CatalogGame } from '../../types';
 
 export function BrowseGameHub() {
-  const { data, loading, error } = useQuery<{ catalogPage: { items: Game[] } }>(SELLING_CATALOG);
+  const { data, loading, error, refetch } = useQuery<{
+    catalogPage: { items: CatalogGame[] };
+  }>(SELLING_CATALOG, {
+    variables: { first: 6 },
+    fetchPolicy: 'no-cache',
+    notifyOnNetworkStatusChange: true,
+  });
+  const games = data?.catalogPage.items.slice(0, 6) ?? [];
   return (
-    <section className="max-w-7xl mx-auto px-4 md:px-6 py-10">
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="font-pixel text-gamehub-purple">Browse GameHub</h2>
-        <Link className="underline" to="/shop">View catalog</Link>
+    <section aria-labelledby="explore">
+      <div className="flex flex-wrap gap-3 items-center justify-between mb-5">
+        <h2 id="explore">Explore GameHub</h2>
+        <Link
+          className="action text-accent min-h-11 hover:underline"
+          to="/shop"
+        >
+          View catalog <ArrowRight size={16} />
+        </Link>
       </div>
-      {loading && <p role="status">Loading catalog…</p>}
-      {error && <p role="alert">GameHub catalog unavailable.</p>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {data?.catalogPage.items.slice(0, 6).map(game => <ProductCard key={game.id} product={game} selling />)}
-      </div>
+      {loading ? (
+        <Skeleton label="Loading catalog…" />
+      ) : error ? (
+        <div role="alert">
+          GameHub catalog unavailable.{' '}
+          <Button variant="outline" onClick={() => void refetch()}>
+            Retry catalog
+          </Button>
+        </div>
+      ) : games.length ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {games.map((game) => (
+            <ProductCard key={game.id} product={game} />
+          ))}
+        </div>
+      ) : (
+        <p role="status">No games available yet.</p>
+      )}
     </section>
   );
 }

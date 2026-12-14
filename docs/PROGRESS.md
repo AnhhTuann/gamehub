@@ -33,3 +33,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.4.0A
 
 Đã triển khai nền UI dùng chung và kiểm thử local. Trạng thái phát hành đối chiếu [QA](audits/V0.4.0A_VISUAL_QA.md) và Actions trên đúng SHA. B–E chưa triển khai. GUI Windows, quyền dữ liệu, mapping thương mại và production vẫn BLOCKED.
+
+## V0.4.0B
+
+Đã triển khai Home, Shop, Search, ProductCard và Product Detail. Đối chiếu CI theo SHA phát hành trong [hồ sơ storefront](milestones/V0.4.0B.md).

@@ -2,6 +2,7 @@ import type { Money } from './services/money';
 
 export interface Game {
   matchedSkuId?: string | null;
+  publicCover?: string | null;
   id: string; // Internal DB ID or generated
   rawgId: number | null; // RAWG API ID
   title: string;
@@ -12,7 +13,7 @@ export interface Game {
   variants?: ProductSKU[];
   coverAttribution?: string | null;
   metadataAttribution?: string | null;
-  media?: { url: string; attribution: string | null }[];
+  media?: { verified: boolean; url: string; attribution: string | null }[];
   catalogPlatforms?: { name: string }[];
   catalogDevelopers?: { name: string }[];
   catalogPublishers?: { name: string }[];
@@ -34,6 +35,28 @@ export interface Game {
   tags?: { name: string; slug: string; language?: string }[];
 }
 
+// Narrow the storefront surface so it cannot fall back to legacy price, stock or image.
+export type CatalogGame = Pick<
+  Game,
+  | 'id'
+  | 'rawgId'
+  | 'title'
+  | 'description'
+  | 'rating'
+  | 'released'
+  | 'genre'
+  | 'genres'
+  | 'publicCover'
+  | 'coverAttribution'
+  | 'metadataAttribution'
+  | 'catalogPlatforms'
+  | 'catalogDevelopers'
+  | 'catalogPublishers'
+  | 'media'
+  | 'matchedSkuId'
+  | 'variants'
+>;
+
 export interface CartItem {
   id: string;
   title: string;
@@ -45,8 +68,6 @@ export interface CartItem {
 }
 
 export type Product = Game;
-
-
 
 export interface SKUIdentity {
   id: string;

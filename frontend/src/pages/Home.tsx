@@ -1,58 +1,62 @@
+import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
-import { Grid } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { CATALOG_FACETS } from '../graphql/queries';
 import { HeroBanner } from '../components/home/HeroBanner';
 import { BrowseGameHub } from '../components/home/BrowseGameHub';
+import { Skeleton } from '../components/common/Skeleton';
+import { Button } from '../components/common/Button';
 
-const BROWSE_CATEGORIES = [
-  { name: 'Action', image: '/logo.png' },
-  { name: 'RPG', image: '/logo.png' },
-  { name: 'Strategy', image: '/logo.png' },
-  { name: 'Indie', image: '/logo.png' }
-];
-
-export const Home = () => {
+function Genres() {
+  const { data, loading, error, refetch } = useQuery<{
+    catalogFacets: { kind: string; id: string; name: string; count: number }[];
+  }>(CATALOG_FACETS, { fetchPolicy: 'no-cache' });
+  const genres = data?.catalogFacets.filter((f) => f.kind === 'genreIds') ?? [];
   return (
-    <div className="bg-gamehub-bg min-h-screen">
-      
-      {/* 1. Featured & Recommended */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 pt-8">
-        <h1 className="text-lg md:text-xl text-gamehub-text tracking-wider mb-6">
-          FEATURED & RECOMMENDED
-        </h1>
-      </div>
-      <HeroBanner />
-
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <Link className="underline" to="/specials">Browse external deals</Link>
-      </div>
-
-      {/* 3. Browse by Category */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <div className="flex items-center gap-3 mb-8">
-          <Grid className="w-6 h-6 text-accent" />
-          <h2 className="font-pixel text-lg text-gamehub-text tracking-wider">BROWSE BY CATEGORY</h2>
+    <section aria-labelledby="genres">
+      <h2 id="genres" className="mb-5">
+        Browse by genre
+      </h2>
+      {loading ? (
+        <Skeleton label="Loading genres…" />
+      ) : error ? (
+        <div role="alert">
+          Genres unavailable.{' '}
+          <Button variant="outline" onClick={() => void refetch()}>
+            Retry genres
+          </Button>
         </div>
-        
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {BROWSE_CATEGORIES.map(cat => (
-            <Link 
-              to="/shop" 
-              key={cat.name}
-              className="relative aspect-video rounded-lg overflow-hidden group cursor-pointer border-2 border-gamehub-border hover:border-gamehub-purple transition-all"
+      ) : !genres.length ? (
+        <p role="status">No genres available yet.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {genres.map((g) => (
+            <Link
+              key={g.id}
+              to={'/shop?' + new URLSearchParams({ genreIds: g.id })}
+              className="rounded-panel flex items-center gap-3 p-5 bg-theme-card hover:text-accent transition-colors font-semibold wrap-anywhere"
             >
-              <img src={cat.image} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-60 group-hover:opacity-100" />
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/80 to-transparent">
-                <span className="font-pixel text-sm md:text-base text-white tracking-widest drop-shadow-[2px_2px_0_rgba(0,0,0,1)]">
-                  {cat.name.toUpperCase()}
-                </span>
-              </div>
+              {g.name}
+              <span className="text-theme-muted text-sm font-normal">
+                {g.count}
+              </span>
+              <ArrowUpRight
+                className="ml-auto text-accent shrink-0"
+                size={18}
+              />
             </Link>
           ))}
         </div>
-      </div>
-
-      {/* 4. Browse Gamehub */}
+      )}
+    </section>
+  );
+}
+export function Home() {
+  return (
+    <div className="frame py-6 sm:py-10 space-y-[var(--section)] pb-16">
+      <HeroBanner />
+      <Genres />
       <BrowseGameHub />
     </div>
   );
-};
+}

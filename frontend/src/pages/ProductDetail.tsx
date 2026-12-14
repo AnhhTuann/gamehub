@@ -1,362 +1,277 @@
+import { useState } from 'react';
 import { useQuery } from '@apollo/client';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronRight, Layers } from 'lucide-react';
 import { SELLING_PRODUCT, SELLING_PRODUCT_BY_RAWG } from '../graphql/queries';
-import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ChevronRight, Star, Gamepad2 } from 'lucide-react';
-import { Game } from '../types';
-import { PurchaseButton } from '../components/common/PurchaseButton';
+import { Artwork } from '../components/common/Artwork';
+import { Button } from '../components/common/Button';
+import {
+  PurchaseButton,
+  verifiedListing,
+} from '../components/common/PurchaseButton';
+import { Skeleton } from '../components/common/Skeleton';
+import type { CatalogGame, ProductSKU } from '../types';
 
-/* ===== Pixel Star Rating ===== */
-const PixelRating = ({ rating }: { rating: number }) => {
-  const fullStars = Math.floor(rating);
-  const hasHalf = rating - fullStars >= 0.5;
+export function parseProductId(route: string) {
+  const id = route.replace(/^external-/, '');
+  if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return id;
+  if (/^[1-9]\d{0,9}$/.test(id) && Number(id) <= 2147483647) return Number(id);
+  return null;
+}
+
+function Gallery({ game }: { game: CatalogGame }) {
+  const [index, setIndex] = useState(0);
+  // The public media resolver already requires displayAllowed and verified.
+  const images = (game.media ?? []).filter(
+    (m) => m.verified && m.url.startsWith('https://'),
+  );
+  const current = images[index] ?? images[0];
   return (
-    <div className="flex items-center gap-1">
-      {[...Array(5)].map((_, i) => (
-        <Star
-          key={i}
-          className={`w-4 h-4 ${
-            i < fullStars
-              ? 'text-[var(--neon-yellow)] fill-[var(--neon-yellow)]'
-              : i === fullStars && hasHalf
-              ? 'text-[var(--neon-yellow)] fill-[var(--neon-yellow)] opacity-50'
-              : 'text-[var(--text-muted)] opacity-30'
-          }`}
+    <figure className="min-w-0">
+      <div className="aspect-video rounded-panel overflow-hidden">
+        <Artwork
+          identity={game.id}
+          priority
+          title={game.title}
+          url={current?.url}
         />
-      ))}
-      <span className="text-sm font-semibold text-[var(--neon-yellow)] ml-2">{rating.toFixed(1)} STARS</span>
-    </div>
-  );
-};
-
-/* ===== Metadata Row ===== */
-const MetaRow = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
-  <div className="flex items-center gap-3 py-2.5">
-    <span className="text-[var(--accent)] shrink-0">{icon}</span>
-    <span className="text-sm text-[var(--text-muted)] w-28 shrink-0 font-medium tracking-wide">{label}</span>
-    <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{value}</span>
-  </div>
-);
-
-/* ===== Tabs Component ===== */
-const TABS = ['Description', 'System Requirements', 'Reviews'] as const;
-type TabType = typeof TABS[number];
-
-const TabContent = ({ tab, game }: { tab: TabType; game: Game }) => {
-  if (tab === 'Description') {
-    return (
-      <div className="text-sm text-[var(--text-secondary)] leading-relaxed space-y-4">
-        <p>{game.description || 'No description available.'}</p>
       </div>
-    );
-  }
-  if (tab === 'System Requirements') {
-    const specItem = (label: string, value: string) => (
-      <li key={label} className="flex items-start gap-2 py-1.5 border-b border-[rgba(189,147,249,0.08)] last:border-0">
-        <span className="text-[var(--text-muted)] w-20 shrink-0 text-xs font-semibold uppercase tracking-wide mt-0.5">{label}</span>
-        <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{value}</span>
-      </li>
-    );
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Minimum specs card */}
-        <div className="rounded-lg border p-6" style={{ background: 'rgba(68,71,90,0.40)', borderColor: 'rgba(189,147,249,0.30)' }}>
-          <div className="flex items-center gap-2 mb-5">
-            <div className="w-2 h-2 rounded-full bg-[var(--neon-orange)]" />
-            <h4 className="font-bold text-xs text-[var(--accent)] tracking-wider">MINIMUM</h4>
-          </div>
-          <ul className="space-y-0">
-            {specItem('OS', 'Windows 10 64-bit')}
-            {specItem('CPU', 'Core i5-8400 / Ryzen 5 2600')}
-            {specItem('RAM', '12 GB')}
-            {specItem('GPU', 'GTX 1080 / RX 5700 XT')}
-            {specItem('Storage', '50 GB SSD')}
-          </ul>
-        </div>
-        {/* Recommended specs card */}
-        <div className="rounded-lg border p-6" style={{ background: 'rgba(68,71,90,0.40)', borderColor: 'rgba(80,250,123,0.30)' }}>
-          <div className="flex items-center gap-2 mb-5">
-            <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-            <h4 className="font-bold text-xs text-[var(--accent)] tracking-wider">RECOMMENDED</h4>
-          </div>
-          <ul className="space-y-0">
-            {specItem('OS', 'Windows 10/11 64-bit')}
-            {specItem('CPU', 'Core i7-10700K / Ryzen 7 3700X')}
-            {specItem('RAM', '16 GB')}
-            {specItem('GPU', 'RTX 3070 / RX 6800 XT')}
-            {specItem('Storage', '50 GB NVMe SSD')}
-          </ul>
-        </div>
-      </div>
-    );
-  }
-  // Reviews
-  return (
-    <div className="space-y-6">
-      {[
-        { user: 'PixelMaster88', rating: 5, text: 'Absolutely incredible remake. The atmosphere is unmatched.' },
-        { user: 'RetroGamer_X', rating: 4, text: 'Faithful to the original with stunning modern graphics. Minor performance issues on launch.' },
-        { user: 'HorrorFan2024', rating: 5, text: 'A masterclass in psychological horror. Every moment is perfectly crafted.' },
-      ].map((review, i) => (
-        <div key={i} className="bg-[var(--bg-tertiary)] border border-[var(--border-primary)] rounded-lg p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-[var(--neon-pink)]">{review.user}</span>
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, j) => (
-                <Star key={j} className={`w-3 h-3 ${j < review.rating ? 'text-[var(--neon-yellow)] fill-[var(--neon-yellow)]' : 'text-[var(--text-muted)]'}`} />
-              ))}
-            </div>
-          </div>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{review.text}</p>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-function SKUSelection({ listing }: { listing: Game }) {
-  const choices = listing.variants ?? [];
-  const [params] = useSearchParams();
-  const [selection, setSelection] = useState('');
-  const selected = choices.find((sku) => sku.id === (selection || params.get('sku')) && (selection || !sku.checkoutIssue))
-    ?? (!params.has('sku') && choices.length === 1 && !choices[0].checkoutIssue ? choices[0] : undefined);
-
-  if (!choices.length) return <span>Not available for purchase</span>;
-  return (
-    <div className="space-y-3">
-      <label className="block">
-        Edition, platform and store
-        <select
-          className="mt-1 block w-full rounded bg-gamehub-surface p-2 text-gamehub-text"
-          value={selected?.id ?? ''}
-          onChange={(event) => setSelection(event.target.value)}
-        >
-          <option value="" disabled>Select a variant</option>
-          {choices.map((sku) => (
-            <option key={sku.id} value={sku.id}>
-              {sku.edition.name ?? 'Edition unverified'} · {sku.platform?.name ?? 'Platform unverified'} · {sku.store?.name ?? 'Store unverified'}
-            </option>
+      {current?.attribution && (
+        <figcaption className="text-sm text-theme-muted mt-2">
+          Image credit · {current.attribution}
+        </figcaption>
+      )}
+      {images.length > 1 && (
+        <div className="flex flex-wrap gap-3 mt-4">
+          {images.map((m, i) => (
+            <button
+              key={i}
+              aria-pressed={m === current}
+              aria-label={'Show image ' + (i + 1) + ' of ' + images.length}
+              className="rounded-control bg-theme-secondary w-20 aspect-video overflow-hidden aria-pressed:ring-2 ring-accent"
+              onClick={() => setIndex(i)}
+            >
+              <img
+                loading="lazy"
+                src={m.url}
+                alt=""
+                className="size-full object-contain"
+              />
+            </button>
           ))}
-        </select>
-      </label>
-      {!selected && choices.length === 1 && choices[0].checkoutIssue && <PurchaseButton listing={choices[0]} className="" />}
-      {selected && <>
-        <p>Region {selected.regionCode ?? 'unverified'}</p>
-        {selected.activation && <p>{selected.activation}</p>}
-        <PurchaseButton listing={selected} className="w-full py-3.5 px-4 text-sm font-bold uppercase bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-md disabled:opacity-50" />
-      </>}
-    </div>
+        </div>
+      )}
+    </figure>
   );
 }
 
-/* ===== Main ProductDetail Page ===== */
-export const ProductDetail = () => {
-  const { id } = useParams<{ id: string }>();
-  const isCatalogId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id ?? '');
-  const rawgRouteId = id && /^[1-9][0-9]*$/.test(id) ? Number(id) : undefined;
-  const catalog = useQuery<{ game: Game | null }>(SELLING_PRODUCT, { variables: { id }, skip: !isCatalogId });
-  const external = useQuery<{ gameByRawgId: Game | null }>(SELLING_PRODUCT_BY_RAWG, {
-    variables: { id: rawgRouteId },
-    skip: isCatalogId || !rawgRouteId || rawgRouteId > 2147483647,
-  });
-  const listing = isCatalogId ? catalog.data?.game : external.data?.gameByRawgId;
-  const [selectedImage, setSelectedImage] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<TabType>('Description');
+function variantTitle(sku: ProductSKU) {
+  return [
+    sku.edition.name ?? 'Edition unverified',
+    sku.platform?.name ?? 'Platform unverified',
+    sku.store?.name ?? 'Store unverified',
+  ].join(' · ');
+}
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    setSelectedImage('');
-  }, [id]);
-
-  const game = listing;
-  if (isCatalogId ? catalog.loading : external.loading) {
-    return (
-      <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-12 flex-1">
-        <div className="border-2 border-[var(--accent)] rounded-lg p-8 md:p-12" style={{ boxShadow: '0 0 30px var(--accent-glow)' }}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-            {/* Left skeleton */}
-            <div className="space-y-4">
-              <div className="aspect-[4/3] bg-[var(--bg-tertiary)] rounded-lg animate-pulse" />
-              <div className="grid grid-cols-5 gap-2">
-                {[...Array(5)].map((_, i) => <div key={i} className="aspect-video bg-[var(--bg-tertiary)] rounded animate-pulse" />)}
-              </div>
-            </div>
-            {/* Right skeleton */}
-            <div className="space-y-6">
-              <div className="h-5 bg-[var(--bg-tertiary)] w-1/4 rounded animate-pulse" />
-              <div className="h-10 bg-[var(--bg-tertiary)] w-3/4 rounded animate-pulse" />
-              <div className="h-20 bg-[var(--bg-tertiary)] w-full rounded animate-pulse" />
-              <div className="h-8 bg-[var(--bg-tertiary)] w-1/3 rounded animate-pulse" />
-              <div className="h-14 bg-[var(--bg-tertiary)] w-full rounded animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!game) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 py-20">
-        <Gamepad2 aria-hidden className="size-14"/>
-        <p className="font-pixel text-xs text-[var(--text-muted)] tracking-wider">{(catalog.error || external.error) ? 'CATALOG UNAVAILABLE' : 'GAME NOT FOUND'}</p>
-        <Link to="/shop" className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
-          → Back to Catalog
-        </Link>
-      </div>
-    );
-  }
-
-  const allImages = [...new Set([game.image, ...(game.media ?? []).map(({ url }) => url)].filter(Boolean) as string[])];
-
+export function SKUSelection({ listing }: { listing: CatalogGame }) {
+  const choices = listing.variants ?? [];
+  const [params, setParams] = useSearchParams();
+  const [inspected, setInspected] = useState('');
+  const requested = params.getAll('sku').length > 1 ? '' : params.get('sku');
+  const candidate =
+    requested !== null
+      ? choices.find((s) => s.id === requested)
+      : choices.length === 1
+        ? choices[0]
+        : undefined;
+  const selected =
+    choices.find((s) => s.id === inspected && s.id === requested) ??
+    (candidate && verifiedListing(candidate) ? candidate : undefined);
+  const unavailable = requested !== null && !selected;
   return (
-    <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
-      {/* Breadcrumb */}
-      <div className="text-sm text-[var(--text-muted)] mb-6 flex items-center gap-2">
-        <Link to="/" className="hover:text-[var(--accent)] transition-colors">Home</Link>
-        <ChevronRight className="w-3 h-3" />
-        <Link to="/shop" className="hover:text-[var(--accent)] transition-colors">Catalog</Link>
-        <ChevronRight className="w-3 h-3" />
-        <span className="text-[var(--text-secondary)]">{game.title}</span>
-      </div>
-
-      {/* ===== Main Layout Container ===== */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.5fr] gap-8 items-start">
-
-          {/* ===== LEFT COLUMN — Media ===== */}
-          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-            {/* Main Image */}
-            <div
-              className="relative w-full aspect-cover bg-theme-secondary rounded-xl overflow-hidden border-2 border-[var(--accent)] flex items-center justify-center p-6 shadow-[0_0_20px_var(--accent-glow)]"
-
+    <section className="min-w-0 rounded-panel bg-theme-card p-5 sm:p-7 space-y-4">
+      <h2 className="text-xl flex items-center gap-2">
+        <Layers className="text-accent" size={20} />
+        Editions
+      </h2>
+      {!choices.length ? (
+        <p>Not available for purchase</p>
+      ) : (
+        <>
+          <label className="block text-sm font-medium">
+            Edition, platform and store
+            <select
+              className="field mt-2 min-w-0"
+              value={selected?.id ?? ''}
+              onChange={(e) => {
+                const sku = choices.find((s) => s.id === e.target.value);
+                if (!sku) return;
+                // A blocked option can be inspected, but never auto-selected from a URL.
+                setInspected(verifiedListing(sku) ? '' : sku.id);
+                const next = new URLSearchParams(params);
+                next.set('sku', sku.id);
+                setParams(next, { replace: true });
+              }}
             >
-              <img
-                src={allImages.includes(selectedImage) ? selectedImage : (allImages[0] ?? '/logo.png')}
-                alt={game.title}
-                className="max-w-full max-h-full object-contain drop-shadow-[0_15px_35px_rgba(0,0,0,0.8)]"
-              />
-              {/* Subtle scanline overlay */}
-              <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,0,0,0.025)_2px,rgba(0,0,0,0.025)_4px)] pointer-events-none" />
-            </div>
-
-            {/* Thumbnail Gallery */}
-            <div className="grid grid-cols-5 gap-2">
-              {allImages.slice(0, 5).map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setSelectedImage(img)}
-                  className={`aspect-video rounded overflow-hidden border-2 transition-all duration-200 ${
-                    selectedImage === img
-                      ? 'border-[var(--accent)] shadow-[0_0_10px_var(--accent-glow)]'
-                      : 'border-[var(--border-primary)] hover:border-[var(--accent)] opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <img src={img} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
-                </button>
+              <option value="" disabled>
+                Select a variant
+              </option>
+              {choices.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {variantTitle(s)} · {s.code}
+                </option>
               ))}
-              {/* Fill empty slots with placeholder */}
-              {allImages.length < 5 && [...Array(5 - allImages.length)].map((_, i) => (
-                <div key={`placeholder-${i}`} className="aspect-video rounded border-2 border-[var(--border-primary)] flex items-center justify-center" style={{ background: 'linear-gradient(to bottom right, var(--card-fallback-from), var(--card-fallback-to))' }}>
-                  <Gamepad2 aria-hidden/>
+            </select>
+          </label>
+          <div role="status" className="space-y-4">
+            {unavailable && (
+              <p className="text-sm text-[var(--warning)]">
+                This selection is unavailable. Choose another edition.
+              </p>
+            )}
+            {selected ? (
+              <>
+                <div className="space-y-1 text-sm text-theme-secondary">
+                  <p className="font-semibold text-theme-primary">
+                    {variantTitle(selected)}
+                  </p>
+                  <p>Region · {selected.regionCode ?? 'Unverified'}</p>
+                  <p>Activation · {selected.activation ?? 'Unverified'}</p>
+                  <p>SKU · {selected.code}</p>
                 </div>
-              ))}
-            </div>
+                <PurchaseButton listing={selected} />
+              </>
+            ) : choices.length === 1 && !verifiedListing(choices[0]) ? (
+              <PurchaseButton listing={choices[0]} />
+            ) : (
+              <p className="text-sm text-theme-secondary">
+                Select an edition to check price and availability.
+              </p>
+            )}
           </div>
+        </>
+      )}
+    </section>
+  );
+}
 
-          {/* ===== RIGHT COLUMN — Product Info ===== */}
-          <div className="flex flex-col py-4">
-            {/* Product title */}
-            <h1 className="text-title leading-tight mb-4">
-              <span className="text-gamehub-text">
-                {game.title}
-              </span>
-            </h1>
-
-            {/* Description — Sans-serif */}
-            <p className="text-base text-[var(--text-secondary)] leading-relaxed mb-6">
-              {game.description
-                ? game.description.substring(0, 300) + (game.description.length > 300 ? '...' : '')
-                : 'Experience this incredible game. A masterpiece of the genre, crafted with modern technology and a captivating atmosphere.'}
-            </p>
-
-            <hr className="border-[var(--border-primary)] mb-8" />
-
-            {/* Meta & Price / Buttons Row */}
-            <div className="flex flex-col md:flex-row justify-between items-start gap-8 mb-8">
-
-              {/* Left Side: Metadata & Rating */}
-              <div className="flex flex-col gap-2">
-                <div className="text-sm">
-                  <span className="text-[var(--text-muted)] w-24 inline-block">Category:</span>
-                  <span className="font-semibold text-gamehub-text">{game.genres?.map(({ name }) => name).join(', ') || game.genre?.name || 'Unknown'}</span>
-                </div>
-                <div className="text-sm">
-                  <span className="text-[var(--text-muted)] w-24 inline-block">Platform:</span>
-                  <span className="font-semibold text-gamehub-text">{game.catalogPlatforms?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
-                </div>
-                <div className="text-sm">
-                  <span className="text-[var(--text-muted)] w-24 inline-block">Developer:</span>
-                  <span className="font-semibold text-gamehub-text">{game.catalogDevelopers?.map(({ name }) => name).join(', ') || 'Unknown'}</span>
-                </div>
-                <div className="text-sm">
-                  <span className="text-[var(--text-muted)] w-24 inline-block">Release Date:</span>
-                  <span className="font-semibold text-gamehub-text">{game.released ? new Date(game.released).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase() : 'TBA'}</span>
-                </div>
-
-                <div>Publisher {game.catalogPublishers?.map(({ name }) => name).join(', ') || 'Unknown'}</div>
-                {game.metadataAttribution && <a href="https://rawg.io/" className="underline">Metadata from RAWG</a>}
-                {game.media?.some(({ attribution }) => attribution) && (
-                  <p>Media credits {Array.from(new Set(game.media.map(({ attribution }) => attribution).filter(Boolean))).join(', ')}</p>
-                )}
-                {/* Rating */}
-                <div className="mt-4">
-                  <PixelRating rating={game.rating} />
-                </div>
+function release(value?: string) {
+  if (
+    value &&
+    /^\d{4}-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().startsWith(value)
+  )
+    return value;
+  return 'Release date unavailable';
+}
+const names = (items?: { name: string }[]) =>
+  items
+    ?.map((item) => item.name)
+    .filter(Boolean)
+    .join(', ');
+function Details({ game }: { game: CatalogGame }) {
+  const metadata = [
+    ['Genre', names(game.genres) || game.genre?.name],
+    ['Platform', names(game.catalogPlatforms)],
+    ['Developer', names(game.catalogDevelopers)],
+    ['Publisher', names(game.catalogPublishers)],
+    ['Release date', release(game.released)],
+  ];
+  return (
+    <>
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-2 mb-6 text-sm text-theme-secondary"
+      >
+        <Link className="underline" to="/">
+          Home
+        </Link>
+        <ChevronRight size={14} />
+        <Link className="underline" to="/shop">
+          Catalog
+        </Link>
+      </nav>
+      <div className="grid lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[auto_1fr] gap-7 xl:gap-12 items-start">
+        <Gallery game={game} />
+        <div className="min-w-0 space-y-6 lg:row-span-2">
+          <h1>{game.title}</h1>
+          <dl className="grid gap-3 text-sm">
+            {metadata.map(([label, value]) => (
+              <div key={label} className="grid grid-cols-[6rem_1fr] gap-3">
+                <dt className="text-theme-muted">{label}</dt>
+                <dd className="font-medium">{value || 'Not available'}</dd>
               </div>
-
-              {/* Right Side: Price & CTA Buttons */}
-              <div className="flex flex-col items-end gap-4 min-w-[220px]">
-                {listing ? <SKUSelection key={listing.id} listing={listing} /> : <span>{external.loading ? 'Checking availability…' : external.error ? 'Catalog unavailable' : 'Not available for purchase'}</span>}
-
-                <p className="text-xs text-gamehub-muted">Wishlist is currently unavailable.</p>
-              </div>
+            ))}
+          </dl>
+          {game.metadataAttribution && (
+            <div className="flex flex-wrap gap-3 text-sm text-theme-secondary">
+              {game.metadataAttribution === 'RAWG' ? (
+                <a href="https://rawg.io/" className="underline">
+                  Metadata from RAWG
+                </a>
+              ) : (
+                <span>Metadata from {game.metadataAttribution}</span>
+              )}
+              {game.rating > 0 && (
+                <span>
+                  {game.metadataAttribution} rating · {game.rating}/5
+                </span>
+              )}
             </div>
-
-            {/* ===== Tabs Section ===== */}
-            <div className="mt-4">
-              {/* Tab headers */}
-              <div className="flex border-b border-[var(--border-primary)] mb-6 gap-6">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`pb-3 text-sm font-medium tracking-wide transition-all duration-200 border-b-2 ${
-                      activeTab === tab
-                        ? 'text-[var(--accent)] border-[var(--accent)]'
-                        : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              {/* Tab content */}
-              <div className="border border-[var(--border-primary)] rounded-lg p-6 bg-transparent" style={{ borderColor: 'rgba(189,147,249,0.3)' }}>
-                <TabContent tab={activeTab} game={game} />
-              </div>
-            </div>
-          </div>
+          )}
+          <SKUSelection listing={game} />
         </div>
-      </motion.div>
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
+          <h2>About this game</h2>
+          <p className="leading-7 whitespace-pre-wrap text-theme-secondary">
+            {game.description?.trim() || 'Description not available yet'}
+          </p>
+          <h2 className="text-xl pt-4">System requirements</h2>
+          <p className="text-theme-secondary">
+            System requirements are not available
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+export function ProductDetail() {
+  const { id: route = '' } = useParams();
+  const id = parseProductId(route);
+  const { data, error, loading, refetch } = useQuery<{
+    game?: CatalogGame | null;
+    gameByRawgId?: CatalogGame | null;
+  }>(typeof id === 'number' ? SELLING_PRODUCT_BY_RAWG : SELLING_PRODUCT, {
+    variables: { id },
+    skip: id === null,
+    fetchPolicy: 'no-cache',
+  });
+  const game =
+    id === null
+      ? null
+      : typeof id === 'number'
+        ? data?.gameByRawgId
+        : data?.game;
+  return (
+    <div className="frame py-8 lg:py-12 wrap-anywhere">
+      {loading ? (
+        <Skeleton label="Loading game…" />
+      ) : error ? (
+        <div role="alert">
+          Catalog unavailable.{' '}
+          <Button onClick={() => void refetch()}>Retry game</Button>
+        </div>
+      ) : game ? (
+        <Details key={game.id} game={game} />
+      ) : (
+        <div className="space-y-6">
+          <h1>GAME NOT FOUND</h1>
+          <Link className="text-accent underline" to="/shop">
+            Back to catalog
+          </Link>
+        </div>
+      )}
     </div>
   );
-};
-
-
+}

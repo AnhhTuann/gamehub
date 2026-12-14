@@ -97,3 +97,7 @@ Shop, gợi ý, URL, sort, facet và SKU context VERIFIED local. Dữ liệu th�
 ## V0.4.0A
 
 Shared shell, SearchModal, CartDrawer, mobile navigation và theme được kiểm tra trên Chromium. AuthModal được kiểm tra mở/đóng qua showcase. Login thực qua /auth. Các trạng thái lịch sử phía trên không thay thế [ma trận route hiện hành](audits/V0.4.0A_DESIGN_SYSTEM.md).
+
+## V0.4.0B
+
+Home dùng facets, Shop lưu trạng thái vào URL, Search hỗ trợ bàn phím, Product Detail kiểm tra SKU theo game. Xem [hồ sơ storefront](milestones/V0.4.0B.md).

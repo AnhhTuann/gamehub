@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch:
     process.env.GAMEHUB_LIVE_AUTH === '1'
       ? '**/{auth,commerce,catalog}.e2e.spec.ts'
-      : '**/routes.spec.ts',
+      : '**/{routes,storefront}.spec.ts',
   use: {
     baseURL,
     trace: 'retain-on-failure',

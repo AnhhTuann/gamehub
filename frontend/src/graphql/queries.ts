@@ -65,17 +65,18 @@ export const CATALOG_FACETS = gql`
 
 export const CATALOG_SUGGESTIONS = gql`
   query CatalogSuggestions($search: String!) {
-    catalogSuggestions(search: $search) { id title image coverAttribution metadataAttribution }
+    catalogSuggestions(search: $search) { id title publicCover: image coverAttribution metadataAttribution }
   }
 `;
 
 export const SELLING_CATALOG = gql`
-  query SellingCatalog($after: ID, $search: String, $filter: CatalogFilterInput, $sort: CatalogSort) {
-    catalogPage(after: $after, search: $search, filter: $filter, sort: $sort) {
+  query SellingCatalog($first: Int, $after: ID, $search: String, $filter: CatalogFilterInput, $sort: CatalogSort) {
+    catalogPage(first: $first, after: $after, search: $search, filter: $filter, sort: $sort) {
       nextCursor
       items {
-        id matchedSkuId coverAttribution rawgId title price image description rating released metadataAttribution
+        id publicCover: image matchedSkuId coverAttribution rawgId title description rating released metadataAttribution
         genre { name slug }
+        genres { name slug }
       }
     }
   }
@@ -84,13 +85,13 @@ export const SELLING_CATALOG = gql`
 export const SELLING_PRODUCT = gql`
   query SellingProduct($id: ID!) {
     game(id: $id) {
-      id rawgId title price image description rating released metadataAttribution
+      id rawgId title description rating released metadataAttribution
       genre { name slug }
       genres { name slug }
       catalogPlatforms: platforms { name }
       catalogDevelopers: developers { name }
       catalogPublishers: publishers { name }
-      media { url attribution }
+      media { url attribution verified }
       variants {
         id code edition { name } platform { name } store { name }
         regionCode activation checkoutIssue
@@ -104,12 +105,12 @@ export const SELLING_PRODUCT = gql`
 export const SELLING_PRODUCT_BY_RAWG = gql`
   query SellingProductByRawg($id: Int!) {
     gameByRawgId(rawgId: $id) {
-      id rawgId title price image description rating released metadataAttribution
+      id rawgId title description rating released metadataAttribution
       genres { name slug }
       catalogPlatforms: platforms { name }
       catalogDevelopers: developers { name }
       catalogPublishers: publishers { name }
-      media { url attribution }
+      media { url attribution verified }
       variants {
         id code edition { name } platform { name } store { name }
         regionCode activation checkoutIssue

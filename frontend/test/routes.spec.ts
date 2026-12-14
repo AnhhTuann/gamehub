@@ -72,7 +72,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 const routes = [
-  ['/', 'BROWSE BY CATEGORY'],
+  ['/', 'Browse by genre'],
   ['/shop', 'No games found.'],
   ['/product/42', 'Browser fixture game'],
   ['/product/404', 'GAME NOT FOUND'],

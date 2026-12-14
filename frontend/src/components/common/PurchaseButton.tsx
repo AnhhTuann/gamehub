@@ -1,50 +1,65 @@
-import { formatMoney } from '../../services/money';
 import { Link, useLocation } from 'react-router-dom';
+import { CheckCircle2, ShoppingBag } from 'lucide-react';
+import { formatMoney } from '../../services/money';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
 import type { ProductSKU } from '../../types';
+import { Button } from './Button';
 
-export function PurchaseButton({
-  listing,
-  className,
-}: {
-  listing: ProductSKU;
-  className: string;
-}) {
+export function verifiedListing(sku: ProductSKU) {
+  const money = sku.price?.money;
+  return Boolean(
+    sku.id &&
+      sku.checkoutIssue === null &&
+      money?.verification === 'VERIFIED_CURRENCY' &&
+      money.currency &&
+      money.amount != null &&
+      /^\d+(\.\d+)?$/.test(money.amount),
+  );
+}
+
+export function PurchaseButton({ listing }: { listing: ProductSKU }) {
   const status = useAuthStore((state) => state.status);
-  const busy = useCartStore(state => state.busy);
-  const addToCart = useCartStore(state => state.addToCart);
+  const busy = useCartStore((state) => state.busy);
+  const addToCart = useCartStore((state) => state.addToCart);
   const location = useLocation();
-  if (!listing.price.money.currency)
-    return <span className="text-gamehub-muted text-xs">Currency unavailable · {formatMoney(listing.price.money)}</span>;
-  if (listing.checkoutIssue)
-    return <span className="text-gamehub-muted text-xs">Unavailable for purchase</span>;
-  if (!listing.availability.inStock)
-    return <span className="text-gamehub-danger text-xs">Out of stock</span>;
-  if (status === 'INITIALIZING' || status === 'REFRESHING')
-    return <span>Checking session…</span>;
-
+  const money = listing.price?.money;
+  if (money?.amount == null) return <p>Price unavailable</p>;
+  if (!money.currency || money.verification !== 'VERIFIED_CURRENCY')
+    return <p>Currency unavailable · {formatMoney(money)}</p>;
+  if (!verifiedListing(listing)) return <p>Unavailable for purchase</p>;
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-gamehub-text text-sm font-semibold">
-        {formatMoney(listing.price.money)}
-      </span>
-      {status === 'AUTHENTICATED' ? (
-        <button
-          className={className}
-          disabled={busy}
-          onClick={() => void addToCart(listing.id)}
-        >
-          Add to cart
-        </button>
+    <div className="grid gap-4">
+      <p className="text-2xl font-bold tabular-nums">{formatMoney(money)}</p>
+      {!listing.availability?.inStock ? (
+        <p className="text-gamehub-danger">Out of stock</p>
       ) : (
-        <Link
-          className={className}
-          to="/auth"
-          state={{ from: location.pathname + location.search }}
-        >
-          Sign in to add
-        </Link>
+        <>
+          <p className="flex items-center gap-2 text-sm text-gamehub-green">
+            <CheckCircle2 size={16} />
+            In stock
+          </p>
+          {status === 'INITIALIZING' || status === 'REFRESHING' ? (
+            <p>Checking session…</p>
+          ) : status === 'AUTHENTICATED' ? (
+            <Button
+              loading={busy}
+              size="lg"
+              leading={<ShoppingBag size={18} />}
+              onClick={() => void addToCart(listing.id)}
+            >
+              Add to cart
+            </Button>
+          ) : (
+            <Link
+              className="action min-h-12 bg-btn-primary text-btn-primary bg-btn-primary-hover"
+              to="/auth"
+              state={{ from: location.pathname + location.search }}
+            >
+              Sign in to add
+            </Link>
+          )}
+        </>
       )}
     </div>
   );

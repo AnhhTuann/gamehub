@@ -22,6 +22,8 @@ for (const width of [1440, 390]) {
     ).toBeVisible();
     await page.goBack();
     await page.getByLabel('Search catalog').fill('multi-edition');
+    const filters = page.getByRole('button', { name: 'Filters', exact: true });
+    if (width < 1024) await filters.click();
     for (const [group, option] of [
       ['Genre', 'Fixture A'],
       ['Supported platform', 'Fixture PC'],
@@ -36,15 +38,19 @@ for (const width of [1440, 390]) {
     await page.getByLabel('Currency').selectOption('USD');
     await page.getByLabel('Max price').fill('20');
     await page.getByLabel('In stock').check();
+    if (width < 1024) await page.getByLabel('Close filters').click();
     await page
       .getByRole('combobox', { name: 'Sort' })
       .selectOption('PRICE_ASC');
+    if (width < 1024) await filters.click();
     const apply = page.getByRole('button', { name: 'Apply filters' });
     await apply.click();
     await expect(page).toHaveURL(/storeIds=/);
     await page.reload();
+    if (width < 1024) await filters.click();
     await expect(page.getByLabel('Max price')).toHaveValue('20');
-    const link = page.getByRole('link', { name: 'View editions for ' + game });
+    if (width < 1024) await page.keyboard.press('Escape');
+    const link = page.getByRole('link', { name: 'View details for ' + game });
     await expect(link).toHaveAttribute('href', /\?sku=/);
     await link.click();
     await expect(
@@ -53,6 +59,7 @@ for (const width of [1440, 390]) {
         .locator('option:checked'),
     ).toContainText('Fixture Deluxe');
     await page.goBack();
+    if (width < 1024) await filters.click();
     await page.getByLabel('Max price').fill('15');
     await apply.click();
     await expect(page.getByText('No games found.')).toBeVisible();

@@ -48,3 +48,7 @@ Heading dùng tracking -0.025em. Số tabular. Bước Tailwind 4px, gap nút 8,
 - Mở /design trên Vite dev để kiểm tra bằng bàn phím và đổi theme. Ví dụ synthetic, dialog đăng nhập gọi dịch vụ thật nếu gửi. Chỉ dùng môi trường test. Production loại route bằng import.meta.env.DEV.
 
 [Kiểm kê và giới hạn](audits/V0.4.0A_DESIGN_SYSTEM.md) · [QA](audits/V0.4.0A_VISUAL_QA.md)
+
+## V0.4.0B
+
+Storefront dùng ảnh 16∶9, minh họa SVG khi thiếu ảnh, tiêu đề xuống dòng và một liên kết cho cả thẻ. Sidebar chuyển thành Dialog dưới 1024px. Xem [hồ sơ storefront](milestones/V0.4.0B.md).

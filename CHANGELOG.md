@@ -57,3 +57,7 @@ Thêm tìm kiếm PostgreSQL, danh sách facet và gợi ý, giữ Game ID và d
 ## V0.4.0A
 
 Hợp nhất token Dracula và Lavender, chuyển preference có fallback, bổ sung primitive React, menu responsive, skip link, focus dialog lồng nhau và showcase dev. Bỏ ảnh ngoài dự phòng trong các route đang mount. Xem [QA](docs/audits/V0.4.0A_VISUAL_QA.md).
+
+## V0.4.0B
+
+Làm mới storefront, hỗ trợ liên kết cũ và giữ SKU theo bộ lọc. Đã bỏ đánh giá và yêu cầu máy giả. Chi tiết [hồ sơ storefront](docs/milestones/V0.4.0B.md).

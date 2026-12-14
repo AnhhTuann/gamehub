@@ -589,7 +589,11 @@ for (const width of [1440, 390]) {
       page.getByText('Fixture Developer', { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText('Publisher Fixture Publisher', { exact: true }),
+      page
+        .locator('dt')
+        .filter({ hasText: 'Publisher' })
+        .locator('..')
+        .getByText('Fixture Publisher', { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText('Fixture Platform', { exact: true }),

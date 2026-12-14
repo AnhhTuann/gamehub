@@ -55,3 +55,7 @@ OPEN cho Float mirrors, commercial fields legacy bị đóng băng, GraphQL cũ,
 ## V0.4.0A
 
 Còn bundle >500 kB, font ngoài, review và requirements mẫu, một số class literal, hover/animation cũ và heading độc lập. Cần đọc bằng screen reader, kiểm tra các ngôn ngữ, font CJK, thiết bị thật và ảnh được cấp quyền. Tiếp tục theo dõi price sort và facet p95. [Kiểm kê](audits/V0.4.0A_DESIGN_SYSTEM.md).
+
+## V0.4.0B
+
+Bundle chính còn trên 500 kB. Cần kiểm tra ảnh có giấy phép thật, trình đọc màn hình và theo dõi độ trễ facets, price sort. Xem [hồ sơ storefront](milestones/V0.4.0B.md).

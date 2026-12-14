@@ -1,295 +1,413 @@
-import {Skeleton} from '../components/common/Skeleton'
-import {Button} from '../components/common/Button'
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
+import { SlidersHorizontal, X, ArrowRight, Search } from 'lucide-react';
 import { CATALOG_FACETS, SELLING_CATALOG } from '../graphql/queries';
 import { ProductCard } from '../components/common/ProductCard';
-import type { Game } from '../types';
-
-const groups = {
-  genreIds: 'Genre',
-  platformIds: 'Supported platform',
-  developerIds: 'Developer',
-  publisherIds: 'Publisher',
-  targetPlatformIds: 'SKU platform',
-  storeIds: 'Store',
-  editionIds: 'Edition',
-};
-const ranges = {
-  minYear: 'From year',
-  maxYear: 'Until year',
-  minRating: 'Min rating',
-  maxRating: 'Max rating',
-  minPrice: 'Min price',
-  maxPrice: 'Max price',
-};
-const flags = { availableOnly: 'In stock', sellableOnly: 'Verified listing' };
-const sorts = [
-  'RELEVANCE',
-  'NEWEST',
-  'TITLE_ASC',
-  'TITLE_DESC',
-  'RATING_DESC',
-  'RELEASE_DATE_ASC',
-  'RELEASE_DATE_DESC',
-  'PRICE_ASC',
-  'PRICE_DESC',
-];
-const currencies = ['USD', 'VND', 'EUR', 'JPY', 'KWD'];
-type Facet = { kind: string; id: string; name: string; count: number };
-const control =
-  'field block mt-1';
+import { Skeleton } from '../components/common/Skeleton';
+import { Button, IconButton } from '../components/common/Button';
+import { Dialog } from '../components/common/Dialog';
+import {
+  groups,
+  flags,
+  ranges,
+  sorts,
+  currencies,
+  readCatalog,
+  type Facet,
+} from '../services/catalogFilters';
+import type { CatalogGame } from '../types';
 
 export function Shop() {
   const [params, setParams] = useSearchParams();
-  const search = (params.get('search') ?? '').slice(0, 120);
-  const optionSearch = (params.get('optionSearch') ?? '').slice(0, 120);
-  const after = params.get('after') || undefined;
-  const sort = sorts.find((value) => value === params.get('sort')) ?? sorts[0];
-  const filter: Record<string, string | string[] | number | boolean> = {};
-  for (const key of Object.keys(groups)) {
-    const ids = [...new Set(params.getAll(key))];
-    if (ids.length) filter[key] = ids;
-  }
-  for (const key of Object.keys(flags))
-    if (params.get(key) === 'true') filter[key] = true;
-  for (const key of Object.keys(ranges)) {
-    const value = params.get(key);
-    if (value) filter[key] = key.endsWith('Price') ? value : Number(value);
-  }
-  if (params.get('currency')) filter.currency = params.get('currency')!;
-  const badPrice =
-    !filter.currency &&
-    (filter.minPrice != null ||
-      filter.maxPrice != null ||
-      sort.startsWith('PRICE'));
-  const invalid =
-    badPrice ||
-    Object.values(filter).some((value) =>
-      Array.isArray(value)
-        ? value.length > 10 ||
-          value.some((id) => !/^[-a-zA-Z0-9_:]{1,128}$/.test(id))
-        : typeof value === 'number' && !Number.isFinite(value),
-    );
+  return (
+    <Catalog key={params.toString()} params={params} navigate={setParams} />
+  );
+}
+
+function Catalog({
+  params,
+  navigate,
+}: {
+  params: URLSearchParams;
+  navigate: (next: URLSearchParams) => void;
+}) {
+  const [draft, setDraft] = useState(params);
+  const [drawer, setDrawer] = useState(false);
+  const {
+    search,
+    optionSearch,
+    sort,
+    after,
+    filter,
+    error: invalid,
+  } = readCatalog(params);
   const facets = useQuery<{ catalogFacets: Facet[] }>(CATALOG_FACETS, {
-    variables: { search, filter, optionSearch },
-    skip: invalid,
+    variables: { search, optionSearch, filter },
+    skip: !!invalid,
     fetchPolicy: 'no-cache',
+    notifyOnNetworkStatusChange: true,
   });
   const options = facets.data?.catalogFacets ?? [];
-  const { data, loading, error, refetch } = useQuery<{
-    catalogPage: { items: Game[]; nextCursor: string | null };
+  const { data, error, loading, refetch } = useQuery<{
+    catalogPage: { items: CatalogGame[]; nextCursor: string | null };
   }>(SELLING_CATALOG, {
-    variables: { search, after, filter, sort },
-    skip: invalid,
+    variables: { search, sort, after, filter },
+    skip: !!invalid,
     fetchPolicy: 'no-cache',
+    notifyOnNetworkStatusChange: true,
   });
-  const next = data?.catalogPage.nextCursor;
-  function go(cursor?: string) {
-    const target = new URLSearchParams(params);
-    if (cursor) target.set('after', cursor);
-    else target.delete('after');
-    setParams(target);
+  const page = data?.catalogPage;
+  function update(key: string, value: string, multiple = false) {
+    const next = new URLSearchParams(draft);
+    if (multiple) {
+      if (next.getAll(key).includes(value)) next.delete(key, value);
+      else next.append(key, value);
+    } else if (!value || (key === 'sort' && value === 'RELEVANCE'))
+      next.delete(key);
+    else next.set(key, value);
+    setDraft(next);
   }
-  return (
-    <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
-      <h1 className="text-title mb-8">
-        Game catalog
-      </h1>
-      <form
-        key={params.toString()}
-        className="mb-6 p-4 rounded-xl border border-gamehub-border space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const target = new URLSearchParams();
-          new FormData(event.currentTarget).forEach((v, k) => {
-            const value = String(v).trim();
-            if (value && !(k === 'sort' && value === 'RELEVANCE'))
-              target.append(k, value);
-          });
-          setParams(target);
-        }}
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-          <label>
-            Search catalog
-            <input
-              className={control}
-              name="search"
-              maxLength={120}
-              defaultValue={search}
-            />
-          </label>
-          <label>
-            Sort
-            <select
-              aria-label="Sort"
-              name="sort"
-              className={control}
-              defaultValue={sort}
-            >
-              {sorts.map((s) => (
-                <option key={s} value={s}>
-                  {s.replaceAll('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Currency
-            <select
-              className={control}
-              name="currency"
-              defaultValue={params.get('currency') ?? ''}
-            >
-              <option value="">Any currency</option>
-              {currencies.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Find filter options
-            <input
-              className={control}
-              name="optionSearch"
-              maxLength={120}
-              defaultValue={optionSearch}
-            />
-          </label>
-          {Object.entries(ranges).map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <input
-                name={key}
-                className={control}
-                defaultValue={params.get(key) ?? ''}
-                inputMode="decimal"
-                maxLength={18}
-                pattern={
-                  key.endsWith('Year') ? '[0-9]{1,4}' : '[0-9]+([.][0-9]+)?'
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {Object.entries(groups).map(([kind, label]) => {
-            const selected = params.getAll(kind);
-            const choices = options.filter((item) => item.kind === kind);
-            const missing = selected.filter(
-              (id) => !choices.some((item) => item.id === id),
-            );
-            return (
-              <details key={kind} className="min-w-0">
-                <summary className="cursor-pointer">
-                  {label} {selected.length > 0 && '(' + selected.length + ')'}
-                </summary>
-                <div className="max-h-48 overflow-auto p-1 text-sm">
-                  {!choices.length && !missing.length && (
-                    <p>{facets.loading ? 'Loading…' : 'No options'}</p>
-                  )}
-                  {[
-                    ...choices,
-                    ...missing.map((id) => ({ id, name: id, count: null })),
-                  ].map((item) => (
-                    <label key={item.id} className="block py-1 break-words">
-                      <input
-                        type="checkbox"
-                        name={kind}
-                        value={item.id}
-                        defaultChecked={selected.includes(item.id)}
-                      />{' '}
-                      {item.name}{' '}
-                      {item.count !== null && '(' + item.count + ')'}
-                    </label>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-        </div>
-        <div className="flex gap-4 items-center flex-wrap">
-          {Object.entries(flags).map(([key, label]) => (
-            <label key={key}>
-              <input
-                type="checkbox"
-                name={key}
-                value="true"
-                defaultChecked={!!filter[key]}
-              />{' '}
-              {label}
-            </label>
-          ))}
-          <Button type="submit">Apply filters</Button>
-          <Button variant="ghost"
-            onClick={() => setParams({})}
+  const field = (key: string) => ({
+    name: key,
+    value: draft.get(key) ?? '',
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      update(key, e.target.value),
+  });
+  const dirty = draft.toString() !== params.toString();
+  function commit(next: URLSearchParams) {
+    setDrawer(false);
+    setDraft(next);
+    navigate(next);
+    requestAnimationFrame(() =>
+      document.getElementById('catalog-results')?.focus(),
+    );
+  }
+  function apply(e: React.FormEvent) {
+    e.preventDefault();
+    const next = new URLSearchParams(draft);
+    next.delete('after');
+    commit(next);
+  }
+  function go(cursor?: string) {
+    const next = new URLSearchParams(params);
+    if (cursor) next.set('after', cursor);
+    else next.delete('after');
+    commit(next);
+  }
+  const labels: Record<string, string> = {
+    ...groups,
+    ...flags,
+    ...ranges,
+    search: 'Search',
+    optionSearch: 'Option',
+    currency: 'Currency',
+    sort: 'Sort',
+  };
+  const applied = [...params].filter(([key]) => Object.hasOwn(labels, key));
+  const controls = (
+    <div className="space-y-5 text-sm min-w-0">
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl">Filters</h2>
+        {drawer ? (
+          <IconButton
+            aria-label="Close filters"
+            onClick={() => setDrawer(false)}
           >
-            Clear all
+            <X />
+          </IconButton>
+        ) : (
+          <SlidersHorizontal size={18} className="text-accent" />
+        )}
+      </div>
+      <label className="block">
+        Find filter options
+        <input
+          {...field('optionSearch')}
+          maxLength={120}
+          className="field mt-2"
+        />
+      </label>
+      {facets.error && (
+        <div role="alert">
+          Filter options unavailable.{' '}
+          <Button variant="outline" onClick={() => void facets.refetch()}>
+            Retry filter options
           </Button>
         </div>
-        <p className="text-sm break-words">
-          Applied ·{' '}
-          {[
-            search,
-            ...Object.entries(filter).flatMap(([key, v]) =>
-              Array.isArray(v)
-                ? v.map(
-                    (id) =>
-                      options.find((o) => o.kind === key && o.id === id)
-                        ?.name ?? id,
-                  )
-                : key + ' ' + v,
-            ),
-            sort,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </form>
-      {facets.error && (
-        <button onClick={() => void facets.refetch()}>
-          Retry filter options
-        </button>
       )}
-      {invalid ? (
-        <p role="alert">
-          {badPrice
-            ? 'Choose a currency for price filters and sorting.'
-            : 'Check filter values and select up to ten per group.'}
+      <div className="divide-y divide-[var(--border-primary)]">
+        {Object.entries(groups).map(([key, label]) => {
+          const selected = draft.getAll(key);
+          const choices = options.filter((o) => o.kind === key);
+          const missing = [...new Set(selected)].filter(
+            (id) => !choices.some((o) => o.id === id),
+          );
+          return (
+            <details key={key}>
+              <summary className="py-3.5 font-semibold">
+                {label}
+                {selected.length > 0 && ' (' + selected.length + ')'}
+              </summary>
+              <div className="max-h-60 overflow-auto px-2 pb-2">
+                {!choices.length && !missing.length && (
+                  <p className="text-theme-muted">
+                    {facets.loading
+                      ? 'Loading…'
+                      : facets.error
+                        ? 'Unavailable'
+                        : 'No options'}
+                  </p>
+                )}
+                {[
+                  ...choices,
+                  ...missing.map((id) => ({ id, name: id, count: null })),
+                ].map((item) => (
+                  <label
+                    key={item.id}
+                    className="flex min-h-11 items-center gap-2 wrap-anywhere"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0"
+                      name={key}
+                      value={item.id}
+                      checked={selected.includes(item.id)}
+                      onChange={() => update(key, item.id, true)}
+                    />
+                    <span>
+                      {item.name}
+                      {item.count !== null && ' (' + item.count + ')'}
+                      {key === 'editionIds' && item.count !== null && (
+                        <small className="block text-theme-muted">
+                          {item.id}
+                        </small>
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+      <label className="block">
+        Currency
+        <select className="field mt-2" {...field('currency')}>
+          <option value="">Any currency</option>
+          {currencies.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        {Object.entries(ranges).map(([key, label]) => (
+          <label key={key} className="min-w-0">
+            {label}
+            <input
+              {...field(key)}
+              inputMode={key.endsWith('Year') ? 'numeric' : 'decimal'}
+              className="field mt-1 min-w-0"
+            />
+          </label>
+        ))}
+      </div>
+      <div>
+        {Object.entries(flags).map(([key, label]) => (
+          <label className="flex gap-3 items-center min-h-11" key={key}>
+            <input
+              type="checkbox"
+              checked={draft.get(key) === 'true'}
+              className="size-4"
+              onChange={(e) => update(key, e.target.checked ? 'true' : '')}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+  const actions = (
+    <div className="grid gap-2 pt-3">
+      {dirty && (
+        <p role="status" className="text-sm text-theme-secondary">
+          Changes not applied
         </p>
-      ) : error ? (
-        <p role="alert">
-          Check filters and currency or{' '}
-          <button className="underline" onClick={() => void refetch()}>
-            Retry catalog
-          </button>
-        </p>
-      ) : loading ? (
-        <Skeleton label="Loading catalog…"/>
-      ) : (
-        data &&
-        (data.catalogPage.items.length ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {data.catalogPage.items.map((game) => (
-              <ProductCard key={game.id} product={game} selling />
+      )}
+      <Button type="submit">Apply filters</Button>
+      <Button variant="ghost" onClick={() => commit(new URLSearchParams())}>
+        Clear all
+      </Button>
+    </div>
+  );
+  return (
+    <div className="frame py-8 lg:py-12">
+      <h1 className="mb-6">Game catalog</h1>
+      <form
+        onSubmit={apply}
+        className="grid gap-4 sm:grid-cols-[1fr_auto_auto] items-end mb-6"
+      >
+        <label className="min-w-0 text-sm font-medium">
+          Search catalog
+          <span className="relative block mt-2">
+            <Search
+              aria-hidden
+              className="absolute top-3 left-4 text-theme-muted"
+              size={19}
+            />
+            <input
+              {...field('search')}
+              placeholder="Search game titles"
+              maxLength={120}
+              className="field pl-12"
+            />
+          </span>
+        </label>
+        <label className="text-sm font-medium">
+          Sort
+          <select
+            aria-label="Sort"
+            className="field mt-2"
+            {...field('sort')}
+            value={draft.get('sort') || sorts[0]}
+          >
+            {sorts.map((s) => (
+              <option key={s} value={s}>
+                {s.charAt(0) + s.slice(1).toLowerCase().replaceAll('_', ' ')}
+              </option>
             ))}
-          </div>
-        ) : (
-          <p>No games found.</p>
-        ))
+          </select>
+        </label>
+        <div className="flex gap-2">
+          <Button type="submit" className="flex-1">
+            Apply
+          </Button>
+          <Button
+            variant="outline"
+            aria-haspopup="dialog"
+            onClick={() => setDrawer(true)}
+            className="lg:hidden flex-1"
+            leading={<SlidersHorizontal size={16} />}
+          >
+            Filters
+          </Button>
+        </div>
+      </form>
+      {drawer && (
+        <Dialog
+          title="Catalog filters"
+          side="right"
+          onClose={() => setDrawer(false)}
+        >
+          <form onSubmit={apply} className="min-h-0 h-full flex flex-col">
+            <div className="overflow-auto p-5 flex-1">{controls}</div>
+            <div className="px-5 pb-3 bg-theme-card">{actions}</div>
+          </form>
+        </Dialog>
       )}
-      <div className="flex gap-5 mt-4">
-        {after && (
-          <button disabled={loading} onClick={() => go()}>
-            First catalog page
-          </button>
-        )}
-        {next && (
-          <button disabled={loading} onClick={() => go(next)}>
-            Next catalog page
-          </button>
-        )}
+      <div className="grid lg:grid-cols-[17rem_minmax(0,1fr)] gap-7 items-start">
+        <aside className="hidden lg:block rounded-panel bg-theme-card p-5">
+          {!drawer && (
+            <form onSubmit={apply}>
+              {controls}
+              {actions}
+            </form>
+          )}
+        </aside>
+        <section
+          id="catalog-results"
+          tabIndex={-1}
+          aria-label="Catalog results"
+          className="min-w-0 space-y-5"
+        >
+          <div className="flex flex-wrap gap-2 items-center text-sm">
+            <h2 className="sr-only">Catalog results</h2>
+            <strong>Applied</strong>
+            {!applied.length && (
+              <span className="text-theme-muted">All games</span>
+            )}
+            {applied.map(([key, v], i) => (
+              <span
+                className="bg-theme-card rounded-control px-3 py-2 wrap-anywhere"
+                key={i}
+              >
+                {labels[key]} ·{' '}
+                {options.find((o) => o.kind === key && o.id === v)?.name ?? v}
+              </span>
+            ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="lg:hidden"
+              onClick={() => commit(new URLSearchParams())}
+            >
+              Clear all
+            </Button>
+          </div>
+          {dirty && (
+            <p role="status" className="lg:hidden text-sm">
+              Changes not applied
+            </p>
+          )}
+          {invalid ? (
+            <p role="alert" className="text-gamehub-danger">
+              {invalid}
+            </p>
+          ) : error ? (
+            <div role="alert">
+              {after
+                ? 'Unable to load this cursor. Return to the first page or retry.'
+                : 'Catalog unavailable.'}{' '}
+              <Button variant="outline" onClick={() => void refetch()}>
+                Retry catalog
+              </Button>
+            </div>
+          ) : loading ? (
+            <Skeleton label="Loading catalog…" />
+          ) : page?.items.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {page.items.map((game) => (
+                <ProductCard key={game.id} product={game} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-panel bg-theme-card p-8">
+              <h2 role="status" className="text-xl">
+                No games found.
+              </h2>
+              <p className="mt-2 text-theme-secondary">
+                Try fewer filters or another title.
+              </p>
+            </div>
+          )}
+          <nav
+            aria-label="Catalog pages"
+            className="flex flex-wrap gap-3 items-center pt-3"
+          >
+            {after && (
+              <Button variant="outline" disabled={loading} onClick={() => go()}>
+                First catalog page
+              </Button>
+            )}
+            {!loading &&
+              !error &&
+              !invalid &&
+              page &&
+              (page.nextCursor ? (
+                <Button
+                  trailing={<ArrowRight size={16} />}
+                  disabled={dirty}
+                  onClick={() => go(page.nextCursor!)}
+                >
+                  Next catalog page
+                </Button>
+              ) : (
+                <span className="text-sm text-theme-muted">
+                  End of catalog results
+                </span>
+              ))}
+          </nav>
+        </section>
       </div>
     </div>
   );

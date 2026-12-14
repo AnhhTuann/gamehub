@@ -52,3 +52,7 @@ Shop hỗ trợ gợi ý, bộ lọc theo SKU, giá chính xác theo currency v�
 ## V0.4.0A
 
 Mở `/design` bằng Vite dev để xem [Dracula UI](docs/DESIGN_SYSTEM.md) với dữ liệu tổng hợp. [Kiểm kê](docs/audits/V0.4.0A_DESIGN_SYSTEM.md) · [Bằng chứng QA](docs/audits/V0.4.0A_VISUAL_QA.md).
+
+## V0.4.0B
+
+Trang chủ, Shop và chi tiết game dùng catalog PostgreSQL. Xem cách kiểm thử và giới hạn [hồ sơ storefront](docs/milestones/V0.4.0B.md).

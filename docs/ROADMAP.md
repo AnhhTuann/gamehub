@@ -177,3 +177,7 @@ Catalog nội bộ đọc PostgreSQL. CLI thu thập metadata qua staging và re
 ## V0.4.0A
 
 A tập trung theme, token, primitive, navigation và QA. B kế tiếp dành cho Home và catalog. C cho nguồn ngoài, D cho giao dịch và tài khoản, E cho admin và QA tổng thể. [Handoff](V0.4.0_DESIGN_HANDOFF.md).
+
+## V0.4.0B
+
+Phạm vi B dừng ở storefront. C dành cho Specials, News và media, chưa triển khai. Theo dõi [hồ sơ storefront](milestones/V0.4.0B.md).
